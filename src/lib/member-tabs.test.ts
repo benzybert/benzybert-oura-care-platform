@@ -6,10 +6,14 @@ describe("tabOrder", () => {
     expect(tabOrder(["heart", "sleep"]).slice(0, 4)).toEqual(["home", "heart", "circle", "challenges"]);
   });
 
-  it("keeps the data tab first for everyone else", () => {
-    expect(tabOrder(["sleep", "heart"]).slice(0, 6)).toEqual(["home", "data", "assistant", "heart", "circle", "challenges"]);
-    expect(tabOrder(null)[1]).toBe("data");
-    expect(tabOrder([])[1]).toBe("data");
+  it("keeps the health score and the data tab first for everyone else", () => {
+    expect(tabOrder(["sleep", "heart"]).slice(0, 7)).toEqual(["home", "score", "data", "assistant", "heart", "circle", "challenges"]);
+    expect(tabOrder(null).slice(1, 3)).toEqual(["score", "data"]);
+    expect(tabOrder([]).slice(1, 3)).toEqual(["score", "data"]);
+  });
+
+  it("puts the health score after the heart group for a heart-focused member", () => {
+    expect(tabOrder(["heart"]).slice(4, 7)).toEqual(["score", "data", "assistant"]);
   });
 
   it("shows the Heart and Family circle tabs only to a member who picked heart health", () => {

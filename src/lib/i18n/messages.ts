@@ -14,12 +14,13 @@ import { home } from "./dict/home";
 import { insights } from "./dict/insights";
 import { landing } from "./dict/landing";
 import { records } from "./dict/records";
+import { score } from "./dict/score";
 import { sharing } from "./dict/sharing";
 import { site } from "./dict/site";
 import { staff } from "./dict/staff";
 
 /** Every namespace, per language. Add a namespace here when you add a dictionary file. */
-const namespaces = { core, site, landing, heart, home, circle, challenges, staff, insights, records, assistant, dataLib, data, dataViews, appleHealth, goals, experiments, sharing };
+const namespaces = { core, site, landing, heart, home, circle, challenges, staff, insights, records, assistant, dataLib, data, dataViews, appleHealth, goals, experiments, sharing, score };
 
 type Namespaces = typeof namespaces;
 

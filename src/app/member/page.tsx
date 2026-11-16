@@ -18,6 +18,7 @@ import { hasActiveConsent } from "@/lib/consent";
 import { addDays, todayInIsrael } from "@/lib/dates";
 import { experimentPhase } from "@/lib/experiments";
 import { formatDate, formatDay, timeAgo } from "@/lib/format-locale";
+import { buildHealthScore, mergeScoreDays } from "@/lib/health-score";
 import { assessHeart, getHeartSettings, loadHeartInputs } from "@/lib/heart/data";
 import { intlTag } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
@@ -120,7 +121,11 @@ export default async function MemberPage({ searchParams }: { searchParams: Promi
   const nf = new Intl.NumberFormat(intlTag(locale));
   const sf = view.soFar;
 
+  // The health score of the last four weeks, from the rows this page already has (its own tab shows the rest).
+  const healthScore = buildHealthScore(mergeScoreDays(metrics, extras.rows), today).score;
+
   const tiles = [
+    { href: "/member/score", title: t.core.tabs.score, text: t.score.tile(healthScore) },
     ...(showHeart
       ? [
           { href: "/member/heart", title: t.core.tabs.heart, text: h.tiles.heart(t.heart.status[heart.status].label, heartSettings.monitoring) },

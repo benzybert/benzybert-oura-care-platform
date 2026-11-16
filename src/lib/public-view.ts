@@ -11,7 +11,7 @@ import type { MemberTab } from "./member-tabs";
  * players; integrations: alarm webhooks; profile and welcome: account settings; assistant: paid AI calls;
  * new custom view: a form). Readers' experiment ideas are hidden as well.
  */
-export const PUBLIC_TABS: readonly MemberTab[] = ["home", "data", "experiments", "goals", "medications", "biomarkers", "labs"];
+export const PUBLIC_TABS: readonly MemberTab[] = ["home", "score", "data", "experiments", "goals", "medications", "biomarkers", "labs"];
 
 export const isPublicTab = (tab: unknown): tab is MemberTab =>
   typeof tab === "string" && (PUBLIC_TABS as readonly string[]).includes(tab);

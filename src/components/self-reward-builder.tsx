@@ -96,14 +96,16 @@ function sentenceOf(d: Draft, locale: Locale): string | null {
  * Builds a goal and its treat in three short steps: pick a goal (a ready idea or your own), name the prize, and
  * confirm the one-sentence "deal". The detailed rule fields stay folded away unless the member wants them.
  */
-export function SelfRewardBuilder({ startOpen, locale }: { startOpen: boolean; locale: Locale }) {
+export function SelfRewardBuilder({ startOpen, locale, startIdea = null }: { startOpen: boolean; locale: Locale; startIdea?: string | null }) {
   const D = goals[locale];
   const B = D.builder;
   const templates = useMemo(() => selfRewardTemplates(locale), [locale]);
+  // A link from the health score's "what's next" (`/member/goals?idea=<id>#new-goal`) opens the builder on that idea.
+  const startTemplate = templates.find((t) => t.id === startIdea) ?? null;
   const initial: SelfRewardFormState = { ok: false, error: null, at: 0 };
   const [state, formAction, pending] = useActionState(createSelfReward, initial);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(() => (startTemplate ? fromTemplate(startTemplate) : null));
+  const [picked, setPicked] = useState<string | null>(startTemplate?.id ?? null);
   const [tuning, setTuning] = useState(false);
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
@@ -162,7 +164,7 @@ export function SelfRewardBuilder({ startOpen, locale }: { startOpen: boolean; l
   const timeInput = draft?.metric === "bedtime" && draft.kind !== "consistency";
 
   return (
-    <details className="rw-builder" ref={detailsRef} open={startOpen}>
+    <details className="rw-builder" id="new-goal" ref={detailsRef} open={startOpen || Boolean(startTemplate)}>
       <summary>
         <span aria-hidden="true">＋</span> {B.newGoal}
       </summary>

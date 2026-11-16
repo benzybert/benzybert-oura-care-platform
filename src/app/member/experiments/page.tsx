@@ -27,9 +27,12 @@ export default async function MemberExperimentsPage({ searchParams }: { searchPa
   const pollLinks = box ? EXPERIMENT_TEMPLATES.map((t) => ({ title: t.title, url: pollVoteUrl(box.slug, t.id, { reader: true }) })) : [];
   const featuredRow = pickFeatured(rows, today);
   const featured = featuredRow ? await loadExperimentView(featuredRow, today, rows) : null;
+  const params = await searchParams;
+  // `?idea=<template id>` (from the health score's next step) opens the form on that ready idea; anything else is ignored.
+  const idea = typeof params.idea === "string" && EXPERIMENT_TEMPLATES.some((x) => x.id === params.idea) ? params.idea : null;
 
   return (
-    <MemberShell tab="experiments" title={t.core.tabs.experiments} params={await searchParams}>
+    <MemberShell tab="experiments" title={t.core.tabs.experiments} params={params}>
       <section className="card" aria-label={L.baselineTitle}>
         <h2>{L.baselineTitle}</h2>
         <p className="muted">{L.baselineLead}</p>
@@ -37,7 +40,7 @@ export default async function MemberExperimentsPage({ searchParams }: { searchPa
           {L.baselineButton}
         </a>
       </section>
-      <ExperimentsSection rows={rows} featured={featured} today={today} locale={locale} />
+      <ExperimentsSection rows={rows} featured={featured} today={today} locale={locale} startIdea={idea} />
       {/* Readers' ideas were sent to the member alone: never shown in the public view. */}
       {!publicView && <SuggestionsCard url={box ? suggestUrl(box.slug) : null} suggestions={suggestions} pollLinks={pollLinks} locale={locale} />}
     </MemberShell>

@@ -25,14 +25,16 @@ const NIGHTS_DEFAULT = 7;
 const LENGTH_CHOICES = [3, 7, 14, 30];
 
 /** Starts an experiment of any length. Template chips only fill the name and metric; the member writes the rest. */
-export function ExperimentBuilder({ today, startOpen, locale }: { today: string; startOpen: boolean; locale: Locale }) {
+export function ExperimentBuilder({ today, startOpen, locale, startIdea = null }: { today: string; startOpen: boolean; locale: Locale; startIdea?: string | null }) {
   const D = dict[locale];
   const B = D.builder;
   const templates = experimentTemplates(locale);
+  // A link from the health score's "what's next" (`/member/experiments?idea=<id>#new-experiment`) opens the form on that idea.
+  const start = templates.find((t) => t.id === startIdea) ?? null;
   const [state, formAction, pending] = useActionState(createExperiment, { ok: false, error: null, at: 0 } as ExperimentFormState);
-  const [title, setTitle] = useState("");
-  const [metric, setMetric] = useState<ExperimentMetricKey>("sleepScore");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [title, setTitle] = useState(start?.title ?? "");
+  const [metric, setMetric] = useState<ExperimentMetricKey>(start?.primaryMetric ?? "sleepScore");
+  const [picked, setPicked] = useState<string | null>(start?.id ?? null);
   const [startNight, setStartNight] = useState(today);
   const [endNight, setEndNight] = useState(addDays(today, NIGHTS_DEFAULT - 1));
 
@@ -51,7 +53,7 @@ export function ExperimentBuilder({ today, startOpen, locale }: { today: string;
   };
 
   return (
-    <details className="sr-builder" open={startOpen}>
+    <details className="sr-builder" id="new-experiment" open={startOpen || Boolean(start)}>
       <summary className="btn secondary">{B.newExperiment}</summary>
 
       <div className="sr-builder-body">

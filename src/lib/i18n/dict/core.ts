@@ -15,6 +15,7 @@ export const core = defineDict(
     },
     tabs: {
       home: "Today",
+      score: "Health score",
       heart: "Heart",
       circle: "Family circle",
       challenges: "Challenges",
@@ -147,6 +148,7 @@ export const core = defineDict(
     },
     tabs: {
       home: "היום",
+      score: "ציון בריאות",
       heart: "הלב",
       circle: "מעגל המשפחה",
       challenges: "אתגרים",

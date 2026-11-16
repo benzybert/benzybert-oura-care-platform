@@ -3,6 +3,7 @@ import { getDb, schema } from "../db";
 import { hasActiveConsent, type ConsentRecord } from "./consent";
 import { decrypt } from "./crypto";
 import { addDays, todayInIsrael } from "./dates";
+import { mergeScoreDays, type ContributorDay, type ScoreDay } from "./health-score";
 import type { TodayExtras } from "./today";
 import { hashShareToken, sharePath, shareLinkStatus, type ShareLinkStatus } from "./share-links";
 import type { ConsentScope, DayExtras, DayMetric, DoctorRole, OuraEvent, OuraEventKind, OuraProfileData } from "./types";
@@ -133,6 +134,50 @@ export async function getTodayExtras(memberId: string, windowDays: number): Prom
       .limit(1),
   ]);
   return { rows, heartBuckets: curve[0]?.buckets ?? null };
+}
+
+/**
+ * The three Oura scores per day for the member's health score (/member/score): sleep and readiness from
+ * daily_metrics, activity from daily_extras. Light columns only, so a long window is cheap. Member's own page only:
+ * never called for a share link, the care view or the org view.
+ */
+export async function getScoreDays(memberId: string, windowDays: number): Promise<ScoreDay[]> {
+  const from = addDays(todayInIsrael(), -windowDays);
+  const [metrics, extras] = await Promise.all([
+    getDb()
+      .select({ day: dailyMetrics.day, sleepScore: dailyMetrics.sleepScore, readinessScore: dailyMetrics.readinessScore })
+      .from(dailyMetrics)
+      .where(and(eq(dailyMetrics.memberId, memberId), gte(dailyMetrics.day, from))),
+    getDb()
+      .select({ day: dailyExtras.day, activityScore: dailyExtras.activityScore })
+      .from(dailyExtras)
+      .where(and(eq(dailyExtras.memberId, memberId), gte(dailyExtras.day, from))),
+  ]);
+  return mergeScoreDays(metrics, extras);
+}
+
+/** Oura's contributors behind the three scores, per day of the window. Member's own page only. */
+export async function getScoreContributors(memberId: string, windowDays: number): Promise<ContributorDay[]> {
+  const from = addDays(todayInIsrael(), -windowDays);
+  const [metrics, extras] = await Promise.all([
+    getDb()
+      .select({ day: dailyMetrics.day, sleep: dailyMetrics.sleepContributors, readiness: dailyMetrics.readinessContributors })
+      .from(dailyMetrics)
+      .where(and(eq(dailyMetrics.memberId, memberId), gte(dailyMetrics.day, from))),
+    getDb()
+      .select({ day: dailyExtras.day, activity: dailyExtras.activityContributors })
+      .from(dailyExtras)
+      .where(and(eq(dailyExtras.memberId, memberId), gte(dailyExtras.day, from))),
+  ]);
+  const activity = new Map(extras.map((e) => [e.day, e.activity]));
+  const days = new Set([...metrics.map((m) => m.day), ...extras.map((e) => e.day)]);
+  const byDay = new Map(metrics.map((m) => [m.day, m]));
+  return [...days].sort().map((day) => ({
+    day,
+    sleep: byDay.get(day)?.sleep ?? null,
+    readiness: byDay.get(day)?.readiness ?? null,
+    activity: activity.get(day) ?? null,
+  }));
 }
 
 /** Workouts, sessions, tags, rest-mode periods and naps in the window, newest first. Member's own page only. */

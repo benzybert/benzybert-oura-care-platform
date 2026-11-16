@@ -1,0 +1,450 @@
+/*
+ * The member's health score tab (src/app/member/score/page.tsx), prefix hs-. The data and attention colours are the
+ * dashboard's validated pair (#0b84a5 / #c96a12 light, #2a9fc0 / #c9711f dark). The three day bands are an ordinal
+ * ramp of the data hue (low -> good -> strong), validated with the dataviz validator's --ordinal checks in both
+ * modes; re-validate if you change them. Logical properties only, so English and Hebrew both work; the chart keeps
+ * time left to right.
+ */
+.hs {
+  --hs-data: #0b84a5;
+  --hs-attn: #c96a12;
+  --hs-band-low: #74b9cd;
+  --hs-band-steady: #3399b6;
+  --hs-band-strong: #0b6c88;
+  --hs-track: color-mix(in srgb, var(--hs-data) 16%, var(--surface));
+  --hs-track-attn: color-mix(in srgb, var(--hs-attn) 18%, var(--surface));
+  --hs-wash: color-mix(in srgb, var(--hs-data) 10%, transparent);
+  --hs-hero-a: color-mix(in srgb, var(--hs-data) 10%, var(--surface));
+}
+@media (prefers-color-scheme: dark) {
+  .hs {
+    --hs-data: #2a9fc0;
+    --hs-attn: #c9711f;
+    --hs-band-low: #1f6f86;
+    --hs-band-steady: #2a9fc0;
+    --hs-band-strong: #7fd0e6;
+    --hs-track: color-mix(in srgb, var(--hs-data) 22%, var(--surface));
+    --hs-track-attn: color-mix(in srgb, var(--hs-attn) 24%, var(--surface));
+    --hs-wash: color-mix(in srgb, var(--hs-data) 14%, transparent);
+    --hs-hero-a: color-mix(in srgb, var(--hs-data) 14%, var(--surface));
+  }
+}
+
+.hs-num {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+.hs-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-block-end: 12px;
+}
+.hs-explain {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+[data-explain="off"] .hs-explain {
+  display: none;
+}
+
+/* ---------- hero: the one number ---------- */
+.hs-hero {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding: 20px;
+  background: linear-gradient(135deg, var(--hs-hero-a), var(--surface) 70%);
+}
+.hs-hero.is-low {
+  --hs-hero-a: color-mix(in srgb, var(--hs-attn) 12%, var(--surface));
+}
+@media (min-width: 640px) {
+  .hs-hero {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: stretch;
+    align-items: center;
+    gap: 28px;
+    padding: 24px;
+  }
+}
+.hs-hero-text {
+  min-inline-size: 0;
+  inline-size: 100%;
+}
+.hs-eyebrow {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.hs-hero h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+  margin: 2px 0 6px;
+}
+.hs-change {
+  margin: 10px 0 0;
+  font-weight: 550;
+}
+.hs-change .muted {
+  font-weight: 400;
+}
+.hs-counted {
+  margin: 8px 0 0;
+}
+
+.hs-dial {
+  position: relative;
+  inline-size: clamp(148px, 44vw, 176px);
+  aspect-ratio: 1;
+  flex: none;
+}
+.hs-dial svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.hs-dial-track {
+  fill: none;
+  stroke: var(--hs-track);
+  stroke-width: 10;
+}
+.hs-dial-arc {
+  fill: none;
+  stroke: var(--hs-data);
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.hs-dial-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.hs-dial-value {
+  font-size: clamp(3rem, 13vw, 3.6rem);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.hs-dial-of {
+  margin-block-start: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- the days behind the score: a thin segmented bar beside its figures ---------- */
+.hs-bands {
+  margin-block-start: 14px;
+}
+.hs-bands-bar {
+  display: flex;
+  gap: 2px;
+  block-size: 8px;
+  max-inline-size: 420px;
+}
+.hs-bands-bar > span {
+  flex-basis: 0;
+  min-inline-size: 4px;
+  border-radius: 4px;
+}
+.hs-band-strong {
+  background: var(--hs-band-strong);
+}
+.hs-band-steady {
+  background: var(--hs-band-steady);
+}
+.hs-band-low {
+  background: var(--hs-band-low);
+}
+.hs-bands-legend {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.85rem;
+}
+.hs-sw {
+  display: inline-block;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 3px;
+  margin-inline-end: 5px;
+}
+
+/* ---------- pillars and next step ---------- */
+.hs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-block-end: 16px;
+}
+@media (min-width: 820px) {
+  .hs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.hs-grid > .card {
+  margin: 0;
+}
+.hs-pillars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.hs-pillar-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-block-end: 6px;
+}
+.hs-pillar-value {
+  margin-inline-start: auto;
+  font-size: 1.35rem;
+  font-weight: 650;
+  line-height: 1;
+}
+.hs-chip {
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.hs-pillar-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-block-start: 6px;
+}
+.hs-pillar-foot a {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.hs-meter {
+  position: relative;
+  block-size: 8px;
+  border-radius: 4px;
+  background: var(--hs-track);
+  overflow: hidden;
+}
+.hs-meter-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: 4px;
+  background: var(--hs-data);
+}
+.hs-meter.is-low {
+  background: var(--hs-track-attn);
+}
+.hs-meter.is-low .hs-meter-fill {
+  background: var(--hs-attn);
+}
+.hs-meter-notch {
+  position: absolute;
+  inset-block: 0;
+  inline-size: 2px;
+  margin-inline-start: -1px;
+  background: var(--surface);
+}
+
+.hs-next-lead {
+  font-weight: 600;
+  margin: 0 0 4px;
+}
+.hs-steps {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.hs-steps > li {
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid var(--hs-track);
+}
+.hs-steps > li:last-child {
+  border-inline-start-color: var(--hs-data);
+}
+.hs-steps p {
+  margin: 2px 0 0;
+}
+.hs-step-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.hs-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+/* ---------- the score over time ---------- */
+.hs-chart {
+  position: relative;
+  inline-size: 100%;
+  margin-block-start: 8px;
+  outline: none;
+}
+.hs-chart:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent);
+  border-radius: 6px;
+}
+.hs-chart svg {
+  display: block;
+  overflow: visible;
+}
+.hs-chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.hs-chart-tick {
+  fill: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.hs-chart-area {
+  fill: var(--hs-wash);
+}
+.hs-chart-line {
+  fill: none;
+  stroke: var(--hs-data);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.hs-chart-pt {
+  fill: var(--hs-data);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.hs-chart-end {
+  fill: var(--text);
+  font-size: 13px;
+  font-weight: 650;
+}
+.hs-chart-cross {
+  stroke: var(--muted);
+  stroke-width: 1;
+}
+.hs-chart-hit {
+  fill: transparent;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.hs-chart-tip {
+  position: absolute;
+  inset-block-start: 6px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.12);
+  color: var(--text);
+  font-size: 0.8rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.hs-chart-tip strong {
+  font-size: 1rem;
+}
+.hs-chart-tip span {
+  color: var(--muted);
+}
+.hs-table {
+  margin-block-start: 10px;
+}
+.hs-table > summary,
+.hs-how > summary,
+.hs-behind > summary {
+  cursor: pointer;
+}
+.hs-table > summary {
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.hs-table table {
+  max-inline-size: 320px;
+  margin-block-start: 6px;
+}
+
+/* ---------- contributors, folded ---------- */
+.hs-behind > summary,
+.hs-how > summary {
+  font-weight: 600;
+}
+.hs-drivers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px 28px;
+  margin-block-start: 14px;
+}
+.hs-drivers h3 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+.hs-drivers ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.hs-drivers li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+}
+.hs-driver-name {
+  grid-column: 1 / -1;
+  font-size: 0.88rem;
+}
+.hs-driver-flag {
+  color: var(--muted);
+}
+.hs-driver-value {
+  min-inline-size: 2.2ch;
+  text-align: end;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- how it is made, and the note that always shows ---------- */
+.hs-how ul {
+  margin: 10px 0 0;
+  padding-inline-start: 20px;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.hs-disclaimer {
+  margin: 0;
+  max-inline-size: 90ch;
+}
+.hs-waiting .hs-pillars {
+  margin-block-start: 14px;
+}

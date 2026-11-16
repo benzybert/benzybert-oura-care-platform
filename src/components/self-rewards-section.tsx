@@ -196,12 +196,15 @@ export function SelfRewardsSection({
   today,
   points,
   locale,
+  startIdea = null,
 }: {
   rows: SelfRewardRow[];
   metrics: DayMetric[];
   today: string;
   points: number;
   locale: Locale;
+  /** a ready idea to open the builder on (from the health score's next step) */
+  startIdea?: string | null;
 }) {
   const S = goals[locale].section;
   const items: Item[] = rows.map((row) => ({ row, ev: evaluateSelfReward(row, metrics, today), locale }));
@@ -257,7 +260,7 @@ export function SelfRewardsSection({
         <MissedRow key={i.row.id} {...i} />
       ))}
 
-      <SelfRewardBuilder startOpen={active.length + ready.length === 0} locale={locale} />
+      <SelfRewardBuilder startOpen={active.length + ready.length === 0} locale={locale} startIdea={startIdea} />
 
       {history.length > 0 && (
         <details className="rw-history">

@@ -8,6 +8,7 @@ describe("public view", () => {
       expect(isPublicTab(tab)).toBe(false);
     }
     expect(isPublicTab("data")).toBe(true);
+    expect(isPublicTab("score")).toBe(true);
     expect(isPublicTab("home")).toBe(true);
     expect(isPublicTab("nope")).toBe(false);
     expect(isPublicTab(undefined)).toBe(false);

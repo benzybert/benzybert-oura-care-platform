@@ -33,11 +33,14 @@ export function ExperimentsSection({
   featured,
   today,
   locale,
+  startIdea = null,
 }: {
   rows: ExperimentRow[];
   featured: FeaturedExperiment | null;
   today: string;
   locale: Locale;
+  /** a ready idea to open the form on (from the health score's next step) */
+  startIdea?: string | null;
 }) {
   const L = dict[locale].list;
   const history = rows.filter((r) => r.id !== featured?.row.id);
@@ -90,7 +93,7 @@ export function ExperimentsSection({
         </article>
       )}
 
-      <ExperimentBuilder today={today} startOpen={rows.length === 0} locale={locale} />
+      <ExperimentBuilder today={today} startOpen={rows.length === 0} locale={locale} startIdea={startIdea} />
 
       {history.length > 0 && (
         <details className="sr-history">
