@@ -16,13 +16,16 @@ import { solutionAnchor } from "@/components/landing/solution-ids";
 import { Solutions } from "@/components/landing/solutions";
 import { LocaleSwitch } from "@/components/locale-switch";
 import { ROLE_HOME } from "@/lib/auth-rules";
-import { databaseUrl, demoAuthEnabled } from "@/lib/env";
+import { databaseUrl, demoAuthEnabled, orgMinCohort } from "@/lib/env";
 import { dirOf, intlTag } from "@/lib/i18n";
 import { siteUrl } from "@/config/site";
 import { getT } from "@/lib/i18n/server";
 import { APPOINTMENT_MINUTES, YEAR_MINUTES } from "@/lib/landing/dial";
+import { landingFacts } from "@/lib/landing/facts";
 import { CARE_DEMO, FLAGGED_FROM, HRV_BASELINE, ORG_DEMO, TODAY_DEMO, RESTING_HR_BASELINE, hrv, restingHr, restingHrStory } from "@/lib/landing/sample-data";
 import { getSessionUser, type Role } from "@/lib/session";
+import { SHARE_WINDOW_OPTIONS } from "@/lib/share-links";
+import { CONSENT_SCOPES } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -80,6 +83,8 @@ export default async function Home() {
       .replace("{recent}", String(rhr.recent))
       .replace("{start}", String(rhr.start)),
   };
+
+  const facts = landingFacts({ scopes: CONSENT_SCOPES, minCohort: orgMinCohort(), windows: SHARE_WINDOW_OPTIONS });
 
   const navLinks = [
     { href: "#vision", label: L.nav.vision },
@@ -205,6 +210,22 @@ export default async function Home() {
             </ul>
             <p className="lp-mono lp-illustrative">{L.dial.illustrative}</p>
           </div>
+        </div>
+      </section>
+
+      {/* The platform in numbers: product rules, never user counts */}
+      <section className="lp-facts" aria-label={L.facts.label}>
+        <div className="lp-wrap">
+          <ul>
+            {L.facts.items.map((f, i) => (
+              <li key={f.unit}>
+                <span className="lp-facts-num lp-num">{facts[i]}</span>
+                <strong>{f.unit}</strong>
+                <span className="lp-facts-text">{f.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="lp-mono lp-facts-note">{L.facts.note}</p>
         </div>
       </section>
 
@@ -641,6 +662,18 @@ export default async function Home() {
               <li key={item}>{item}</li>
             ))}
           </ul>
+        </div>
+        <div className="lp-wrap lp-standards lp-reveal">
+          <p className="lp-mono">{L.privacy.standards.label}</p>
+          <ul>
+            {L.privacy.standards.items.map((st) => (
+              <li key={st.name}>
+                <strong>{st.name}</strong>
+                <span>{st.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="lp-fine">{L.privacy.standards.note}</p>
         </div>
       </section>
 

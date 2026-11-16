@@ -1,4 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { landing } from "../i18n/dict/landing";
+import { CONSENT_SCOPES } from "../types";
+import { SHARE_WINDOW_OPTIONS } from "../share-links";
+import { landingFacts } from "./facts";
 import {
   APPOINTMENT_END,
   APPOINTMENT_START,
@@ -113,5 +117,17 @@ describe("patients demo numbers", () => {
     const out = TODAY_DEMO.filter((r) => bandOf(r.today, r.lo, r.hi) !== "within").map((r) => r.key);
     expect(out).toEqual(["hrv"]);
     expect(bandOf(TODAY_DEMO[0].today, TODAY_DEMO[0].lo, TODAY_DEMO[0].hi)).toBe("below");
+  });
+});
+
+describe("landing facts band", () => {
+  it("reads its numbers from the product's own rules", () => {
+    expect(landingFacts({ scopes: CONSENT_SCOPES, minCohort: 5, windows: SHARE_WINDOW_OPTIONS })).toEqual([0, 3, 5, 90]);
+  });
+
+  it("has one caption per number in both languages", () => {
+    const n = landingFacts({ scopes: CONSENT_SCOPES, minCohort: 5, windows: SHARE_WINDOW_OPTIONS }).length;
+    expect(landing.en.facts.items).toHaveLength(n);
+    expect(landing.he.facts.items).toHaveLength(n);
   });
 });

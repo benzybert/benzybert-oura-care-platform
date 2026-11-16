@@ -1215,6 +1215,110 @@ main:has(> .lp) {
   margin: 0;
 }
 
+/* The platform in numbers: a night band that continues the hero */
+.lp-facts {
+  background: var(--lp-night-raised);
+  color: var(--lp-night-ink);
+  border-top: 1px solid var(--lp-night-line);
+  padding-block: 8px 28px;
+}
+.lp-facts ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 20px;
+}
+.lp-facts li {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding-block: 24px;
+  border-bottom: 1px solid var(--lp-night-line);
+}
+@media (min-width: 760px) {
+  .lp-facts ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 0;
+  }
+  .lp-facts li {
+    padding: 36px 24px;
+    border-inline-start: 1px solid var(--lp-night-line);
+  }
+  .lp-facts li:first-child {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}
+.lp-facts-num {
+  font-family: var(--lp-serif);
+  font-size: clamp(2.8rem, 6vw, 4.2rem);
+  line-height: 1;
+  color: var(--lp-data-night);
+}
+.lp-facts strong {
+  font-weight: 500;
+  font-size: 1rem;
+}
+.lp-facts-text {
+  color: var(--lp-night-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.lp-facts-note {
+  margin: 20px 0 0;
+  color: var(--lp-night-muted);
+}
+
+/* Open standards strip under the privacy list */
+.lp-standards {
+  margin-top: clamp(40px, 6vw, 72px);
+}
+.lp-standards > p:first-child {
+  margin: 0 0 16px;
+}
+.lp-standards ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+@media (min-width: 560px) {
+  .lp-standards ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  .lp-standards ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.lp-standards li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 18px 20px;
+  border: 1px solid var(--lp-line);
+  border-radius: 14px;
+  background: var(--lp-card);
+}
+.lp-standards strong {
+  font-family: var(--lp-mono-font);
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.lp-standards span {
+  color: var(--lp-ink-2);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.lp-standards .lp-fine {
+  margin-top: 16px;
+}
+
 /* Principles band */
 .lp-principles {
   border-top: 1px solid var(--lp-line);

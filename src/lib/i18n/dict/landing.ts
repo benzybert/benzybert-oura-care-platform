@@ -43,6 +43,16 @@ export const landing = defineDict(
       audienceLabel: "I am",
       audiences: { patients: "a patient", doctors: "a doctor", orgs: "an organization" },
     },
+    facts: {
+      label: "The platform in numbers",
+      note: "Rules the platform enforces, not marketing statistics.",
+      items: [
+        { unit: "shared by default", text: "Every view starts closed until you open it." },
+        { unit: "separate consents", text: "Care team, organization averages and rewards. One never implies another." },
+        { unit: "people at least", text: "before an organization sees a group average. Never one person." },
+        { unit: "days at most", text: "in a doctor's dashboard link: 30, 60 or 90 days, your choice, and then it expires." },
+      ],
+    },
     dial: {
       visit: "Your visit",
       visitMinutes: "15 min",
@@ -474,6 +484,16 @@ export const landing = defineDict(
         "Oura tokens are encrypted at rest.",
         "No health data in addresses, logs or analytics.",
       ],
+      standards: {
+        label: "Built on open standards",
+        items: [
+          { name: "FHIR R4", text: "Your own data download, in the format clinic systems read." },
+          { name: "LOINC", text: "Standard codes for the measures in that download, where one fits." },
+          { name: "AES-256-GCM", text: "Oura tokens are encrypted at rest." },
+          { name: "OAuth 2.0", text: "Sign in with Oura: we never see your password." },
+        ],
+        note: "Standards we build on, not certifications: Oura Care has not been audited or certified by a third party.",
+      },
     },
     faq: {
       eyebrow: "09 / Questions",
@@ -611,6 +631,16 @@ export const landing = defineDict(
       note: "בחינם בתקופת הבטא. שום דבר לא משותף עד שתבחרו.",
       audienceLabel: "אני",
       audiences: { patients: "מטופל/ת", doctors: "רופא/ה", orgs: "ארגון" },
+    },
+    facts: {
+      label: "הפלטפורמה במספרים",
+      note: "כללים שהפלטפורמה אוכפת, לא נתוני שיווק.",
+      items: [
+        { unit: "משותף כברירת מחדל", text: "כל תצוגה מתחילה סגורה עד שאתם פותחים אותה." },
+        { unit: "הסכמות נפרדות", text: "צוות רפואי, ממוצעי ארגון ותגמולים. אחת לא גוררת אחרת." },
+        { unit: "אנשים לפחות", text: "לפני שארגון רואה ממוצע קבוצתי. אף פעם לא אדם יחיד." },
+        { unit: "ימים לכל היותר", text: "בקישור לדאשבורד של הרופא: 30, 60 או 90 ימים, לבחירתכם, ואז הוא פג." },
+      ],
     },
     dial: {
       visit: "הביקור",
@@ -1043,6 +1073,16 @@ export const landing = defineDict(
         "הטוקנים של Oura מוצפנים.",
         "אין מידע בריאותי בכתובות, ביומנים או באנליטיקה.",
       ],
+      standards: {
+        label: "בנוי על תקנים פתוחים",
+        items: [
+          { name: "FHIR R4", text: "הורדה של הנתונים שלכם, בפורמט שמערכות של מרפאות קוראות." },
+          { name: "LOINC", text: "קודים תקניים למדדים בהורדה הזאת, כשיש קוד מתאים." },
+          { name: "AES-256-GCM", text: "הטוקנים של Oura מוצפנים באחסון." },
+          { name: "OAuth 2.0", text: "כניסה עם Oura: אנחנו אף פעם לא רואים את הסיסמה." },
+        ],
+        note: "תקנים שאנחנו בונים עליהם, לא הסמכות: Oura Care לא עברה ביקורת או הסמכה של גורם חיצוני.",
+      },
     },
     faq: {
       eyebrow: "09 / שאלות",
