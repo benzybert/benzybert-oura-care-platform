@@ -76,8 +76,12 @@ export function createSessionToken(
   return signValue(Buffer.from(JSON.stringify({ uid: userId, exp: now + ttlMs })).toString("base64url"), secret);
 }
 
-/** Returns the user id for a valid, unexpired token, else null. */
-export function readSessionToken(token: string, now: number = Date.now(), secret?: string): string | null {
+/** The user id and expiry (ms) of a valid, unexpired token, else null. */
+export function readSessionClaims(
+  token: string,
+  now: number = Date.now(),
+  secret?: string,
+): { uid: string; exp: number } | null {
   const body = verifySignedValue(token, secret);
   if (!body) return null;
   try {
@@ -86,8 +90,13 @@ export function readSessionToken(token: string, now: number = Date.now(), secret
       exp?: unknown;
     };
     if (typeof parsed.uid !== "string" || typeof parsed.exp !== "number") return null;
-    return parsed.exp > now ? parsed.uid : null;
+    return parsed.exp > now ? { uid: parsed.uid, exp: parsed.exp } : null;
   } catch {
     return null;
   }
+}
+
+/** Returns the user id for a valid, unexpired token, else null. */
+export function readSessionToken(token: string, now: number = Date.now(), secret?: string): string | null {
+  return readSessionClaims(token, now, secret)?.uid ?? null;
 }

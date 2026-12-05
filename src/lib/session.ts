@@ -3,10 +3,9 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getDb, schema } from "../db";
 import { createSessionToken, readSessionToken } from "./crypto";
+import { SESSION_COOKIE, SESSION_TTL_MS } from "./session-renewal";
 
-export const SESSION_COOKIE = "session";
-/** A week: members check their data daily; signing out ends it at once. */
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export { SESSION_COOKIE };
 
 export type SessionUser = typeof schema.users.$inferSelect;
 export type Role = SessionUser["role"];
