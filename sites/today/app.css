@@ -1,0 +1,53 @@
+/* The new system's screens (log in, onboarding), after the owner's reference: a warm light at the top,
+   one rounded sheet, one question, one black button. Uses tokens.css and base.css from the site. */
+:root {
+  --app-sun: oklch(66% 0.17 52); --app-sun-2: oklch(80% 0.14 72); --app-page: oklch(96.5% 0.005 255);
+  --app-sheet: oklch(99.4% 0.002 70); --app-sheet-warm: oklch(96% 0.022 60);
+  --app-text: oklch(10% 0 0); --app-action: oklch(8% 0 0); --app-action-ink: oklch(99% 0 0);
+  --app-field: oklch(92% 0 0); --app-field-rule: oklch(73% 0 0); --app-edge: oklch(87% 0.008 70);
+  --app-track: oklch(85% 0.014 50); --app-fill: oklch(34% 0.006 50);
+  --app-radius: 3rem; --app-control: 56px;
+}
+html { background: var(--app-page); }
+body.app { min-height: 100svh; display: grid; place-items: center; padding: var(--space-lg); color: var(--app-text);
+  background: radial-gradient(100% 70% at 8% 0%, var(--app-sun), transparent 100%), radial-gradient(90% 55% at 92% 0%, var(--app-sun-2), transparent 100%), var(--app-page); }
+.app :focus-visible { outline: 3px solid var(--color-focus-light); outline-offset: 3px; }
+.sheet { width: min(100%, 26.5rem); min-height: min(45rem, calc(100svh - 2 * var(--space-lg))); display: flex; flex-direction: column; padding: var(--space-lg);
+  border: var(--rule-hair) solid var(--app-edge); border-radius: var(--app-radius); background: linear-gradient(var(--app-sheet-warm), var(--app-sheet) 36%); }
+.top { display: flex; align-items: center; gap: var(--space-xs); min-height: 48px; }
+.back { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid var(--app-field-rule); border-radius: var(--radius-pill); background: transparent; color: inherit; cursor: pointer; }
+.back:hover { border-color: var(--app-action); }
+.progress { flex: 1; height: 8px; margin-inline-end: var(--space-lg); border-radius: var(--radius-pill); background: var(--app-track); overflow: hidden; }
+.progress span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--app-fill); transform: translateX(calc((var(--done, 0) - 1) * 100%)); transition: transform var(--dur-long) var(--ease-out); }
+.logo { width: 52px; height: 52px; margin: var(--space-lg) auto var(--space-md); }
+.sheet h1 { font-family: var(--font-body); font-size: var(--text-xl); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-align: center; }
+.sheet h1:focus { outline: none; }
+.sub { margin-block-start: var(--space-xs); text-align: center; color: var(--color-muted); }
+.step { flex: 1; display: flex; flex-direction: column; }
+.answer { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-md); padding-block: var(--space-lg); }
+
+.field { width: 100%; min-height: var(--app-control); padding-inline: var(--space-lg); border: var(--rule-hair) solid var(--app-field-rule); border-radius: var(--radius-pill); background: var(--app-field); color: inherit; text-align: center; }
+textarea.field { min-height: 8rem; padding-block: var(--space-md); border-radius: 1.75rem; text-align: start; resize: vertical; }
+.pickers { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: var(--space-xs); }
+.pickers select { appearance: none; padding-inline: var(--space-2xs); text-align-last: center; cursor: pointer; }
+.chips, .scale { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-xs); }
+.choose { min-height: 48px; min-width: 48px; padding-inline: var(--space-md); border: var(--rule-hair) solid var(--app-field-rule); border-radius: var(--radius-pill); background: var(--app-field); color: inherit; cursor: pointer; }
+.choose:hover { border-color: var(--app-action); }
+.choose[aria-pressed="true"] { border-color: var(--app-action); background: var(--app-action); color: var(--app-action-ink); }
+.scale { max-width: 20.5rem; margin-inline: auto; }
+.scale .choose { width: 48px; padding: 0; }
+
+.cta { display: flex; align-items: center; justify-content: center; gap: var(--space-sm); width: 100%; min-height: var(--app-control); border: var(--rule-hair) solid var(--app-action); border-radius: var(--radius-pill); background: var(--app-action); color: var(--app-action-ink); font-weight: 700; text-decoration: none; cursor: pointer; transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.cta:active { transform: scale(0.985); }
+.cta:disabled { opacity: 0.35; cursor: not-allowed; }
+.cta.light { border-color: var(--app-field-rule); background: var(--app-sheet); color: var(--app-text); }
+.stack { display: grid; gap: var(--space-sm); margin-block-start: auto; }
+.note { text-align: center; font-size: var(--text-sm); color: var(--color-muted); }
+.note.error { color: var(--color-error); }
+.sheet > .note { margin-block-start: var(--space-sm); }
+.textlink { justify-self: center; min-height: 44px; padding: 0.65rem var(--space-xs); border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+
+@media (max-width: 30rem) {
+  body.app { display: block; padding: var(--space-md) 0 0; }
+  .sheet { width: 100%; min-height: calc(100svh - var(--space-md)); border-width: var(--rule-hair) 0 0; border-radius: 2.5rem 2.5rem 0 0; padding-block-end: max(var(--space-lg), env(safe-area-inset-bottom)); }
+}

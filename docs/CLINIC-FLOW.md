@@ -1,6 +1,8 @@
 # Clinic flow: one product, many clinics
 
-Status: **proposal, nothing here is built.** The first customer is a private biofeedback clinic. The clinical flow below is a hypothesis until the clinic confirms it (questions at the end).
+Update (Dec 2026): the owner decided that this is a **new system, separate from the existing platform** (`sites/today`, its own database). Read the parts below about reusing the platform's tables and pages as background, not as the plan. Built so far: sign-in screens and patient onboarding.
+
+Status: **proposal.** The first customer is a private biofeedback clinic. The clinical flow below is a hypothesis until the clinic confirms it (questions at the end).
 
 The goal: a clinic gives a patient a home-practice plan, the patient does it in about ten minutes a day, and the therapist opens one page before the next visit. A second clinic of another kind (sleep, dietitian, cardiac rehab) must be set up **without a code change**.
 
@@ -169,6 +171,7 @@ The pilot answers four questions: do patients still practise in week 4, does the
 - [ ] A paid Vercel plan (Hobby is for non-commercial use)
 - [ ] Staff sign-in by invitation, and the demo login off or on a separate deployment
 - [ ] Export and deletion on request, and how long data is kept
+- [ ] Children: what happens when the birth date says under 18 (parent consent)
 - [ ] Legal review: the agreement between us and the clinic, the consent text, Amendment 13 to the Privacy Protection Law, and whether any part counts as a medical device
 
 ## Open questions for the clinic
