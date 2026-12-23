@@ -51,7 +51,7 @@ window.todayAuth = (() => {
   }
 
   async function profile(s) {
-    const r = await api('/rest/v1/profiles?select=first_name&id=eq.' + encodeURIComponent(s.user_id), { token: s.access_token });
+    const r = await api('/rest/v1/profiles?select=completed_at&id=eq.' + encodeURIComponent(s.user_id), { token: s.access_token });
     if (!r.ok) throw new Error('profile ' + r.status);
     return (await r.json())[0] || null;
   }

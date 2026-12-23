@@ -1,12 +1,7 @@
 -- The new system (sites/today), in its own Supabase project, never in the old platform's database.
--- Applied once, when the project exists.
+-- Applied once, when the project exists. A row means the person finished onboarding.
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
-  first_name text not null check (char_length(first_name) between 1 and 60),
-  birth_date date not null check (birth_date >= date '1900-01-01'),
-  reasons text[] not null default '{}' check (cardinality(reasons) <= 10),
-  goal text not null default '' check (char_length(goal) <= 1000),
-  feeling smallint not null check (feeling between 0 and 10),
   completed_at timestamptz not null default now()
 );
 

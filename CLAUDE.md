@@ -29,7 +29,7 @@ src/components/health-score/  the health score tab: score-parts.tsx (server: dia
 src/lib/apple-health/  Apple Health: parse.ts (export.xml to daily rows, shared aggregator), read-file.ts (zip/xml streaming in the browser), rows.ts (AppleDay, sanitizing), puls.ts (PulsHealth sync protocol), rebuild.ts, status.ts, insights.ts; server side in src/lib/apple-health-data.ts and apple-health-sync.ts
 src/lib/oura/       OAuth client, API mapping (map.ts core, map-extras.ts everything else), sync (sync.ts, sync-extras.ts), scopes.ts
 scripts/seed.ts     synthetic demo data
-sites/today/        the new system, "today" (plain HTML, own Vercel project `today-health-context`): public site, `/join`, `/login`, `/onboarding`. See "The new system" below. Not the export on the branch muse/today-site
+sites/today/        the new system, "today" (plain HTML, own Vercel project `today-health-context`): public site, `/join`, `/login`, `/onboarding`, `api/` (sign-up and request emails). See "The new system" below. Not the export on the branch muse/today-site
 drizzle/            generated SQL migrations (never hand-edit applied ones)
 docs/               ARCHITECTURE, PRIVACY, SETUP, BLOG-WORKFLOW, CLINIC-FLOW (proposal: clinic flow, feature flags per clinic; not built)
 ```
@@ -39,7 +39,9 @@ docs/               ARCHITECTURE, PRIVACY, SETUP, BLOG-WORKFLOW, CLINIC-FLOW (pr
 The owner is building a **new system, separate from this platform**. It lives in `sites/today` for now. The rest of this file describes the old platform unless it says otherwise.
 
 - "Log in" goes to `sites/today/login.html`, never to the old platform's `/login`. Accounts and data never go into the old database: the new system gets its own Supabase project (`sites/today/config.js`, schema `docs/today-db.sql` with row-level security).
-- Sign-in is Continue with Apple and Google (Supabase Auth, PKCE, `auth.js`). Then five-question onboarding (`onboarding.js`), styled after the owner's reference: warm light on top, one rounded sheet, back button and progress bar, one question, one black button (`app.css`). The home page's design stays as it is (the owner likes it).
+- Sign-in is Continue with Apple and Google (Supabase Auth, PKCE, `auth.js`). Then onboarding (`onboarding.js`), styled after the owner's reference: warm light on top, one rounded sheet, back button and progress bar, one black button (`app.css`). The home page's design stays as it is (the owner likes it).
+- **Plan onboarding with the owner, screen by screen (his instruction, Dec 2026).** Do not invent screens or questions: agree on a screen (what it asks, who sees the answer, can it be skipped) before building it. He also said not to pause the `jobscout` Supabase project to make room for this one.
+- Screens so far: (1) "Connect your devices": Oura connects for real through its browser-only flow (token discarded, approval remembered on the device for 30 days, nothing read or shared; move to the server flow when there is a database); Apple Health, Garmin, WHOOP, Fitbit are "Later" with a Request button (`api/request.js`, one email per service per day, service name only). (2) "How should we reach you?": WhatsApp is a `wa.me` link the patient sends from (no API, nothing automatic), iMessage is "Later". Settings `ouraClientId` and `whatsappNumber` are in `config.js`; while empty, the buttons say they are not connected.
 - Until `config.js` is filled, the screens run as a preview that saves nothing and say so. Keep that honest: no button may look like it signed someone in when it did not.
 
 ## Workflow
