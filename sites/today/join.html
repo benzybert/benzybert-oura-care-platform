@@ -17,24 +17,23 @@
 
 <header class="join-nav">
   <a class="wordmark" href="/" aria-label="today, back to the site">today</a>
-  <a class="btn btn-quiet nav-cta" href="/">Back to the site</a>
+  <a class="join-back" href="/">Back</a>
 </header>
 
 <main class="join-main">
-  <h1>Join today</h1>
-  <p class="lead">Are you a therapist or a patient?</p>
+  <h1>Who’s joining today?</h1>
   <div class="choices">
-    <a class="choice choice-therapist" href="/#contact">
-      <span class="choice-name">I’m a therapist</span>
-      <span class="choice-line">I follow patients between visits.</span>
-    </a>
-    <button class="choice choice-patient" type="button" id="patient" aria-expanded="false" aria-controls="patient-note">
-      <span class="choice-name">I’m a patient</span>
-      <span class="choice-line">My therapist asked me to join.</span>
+    <button class="choice" type="button" id="patient" aria-expanded="false" aria-controls="patient-note">
+      <span class="choice-text"><span class="choice-name">I’m a patient</span><span class="choice-line">My therapist invited me.</span></span>
+      <span class="choice-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
     </button>
+    <a class="choice" href="/#contact">
+      <span class="choice-text"><span class="choice-name">I’m a therapist</span><span class="choice-line">I work with patients.</span></span>
+      <span class="choice-go" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span>
+    </a>
   </div>
   <div role="status">
-    <p class="patient-note" id="patient-note" hidden><strong>You join with a personal link or QR code from your therapist.</strong> Open it on your phone to start. No link yet? Ask your therapist for one.</p>
+    <p class="patient-note" id="patient-note" hidden><strong>Open the personal link from your therapist, or scan their QR code.</strong> That is how you join. No link yet? Ask your therapist for one.</p>
   </div>
 </main>
 

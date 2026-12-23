@@ -1,23 +1,25 @@
-/* The join page: one question, two buttons, over the ring from the home page. */
+/* The join page: one question, two equal buttons, over the ring from the home page. */
 .join { min-height: 100svh; display: flex; flex-direction: column; }
 .join-nav { position: relative; z-index: var(--z-base); display: flex; align-items: center; justify-content: space-between; padding: var(--space-md) var(--gutter); }
-.join-main { flex: 1; width: 100%; max-width: 880px; margin-inline: auto; padding: var(--space-xl) var(--gutter) var(--space-3xl); display: flex; flex-direction: column; justify-content: center; text-align: center; }
-.join h1 { max-width: none; }
-.join .lead { max-width: none; margin-block: var(--space-md) var(--space-xl); color: var(--color-night-ink); }
+.join-back { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); text-decoration: none; }
+.join-back:hover { text-decoration: underline; }
+.join-main { flex: 1; width: 100%; max-width: 960px; margin-inline: auto; padding: var(--space-xl) var(--gutter) var(--space-3xl); display: flex; flex-direction: column; justify-content: center; }
+.join h1 { max-width: none; margin-block-end: var(--space-2xl); text-align: center; }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
-.choice { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-xs); min-height: 184px; padding: var(--space-lg); border: 0; border-radius: 20px; color: var(--color-ink); text-align: start; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
-.choice:hover { transform: translateY(-3px); }
-.choice:active { transform: translateY(0); }
-.choice-therapist { background: var(--color-accent); }
-.choice-therapist:hover { background: color-mix(in oklch, var(--color-accent) 80%, var(--color-paper)); }
-.choice-patient { background: var(--color-paper); }
-.choice-patient:hover { background: var(--color-paper-2); }
-.choice:focus-visible { outline: 3px solid var(--color-night-ink); outline-offset: 4px; }
-.choice-name { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-section); line-height: 1.05; letter-spacing: var(--tracking-display); }
-.choice-line { font-size: var(--text-md); line-height: 1.4; }
-.patient-note { max-width: none; margin-block-start: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-night-rule); border-radius: 20px; background: var(--color-night-2); text-align: start; }
-@media (max-width: 40rem) {
+.choice { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); min-height: 136px; padding: var(--space-lg); border: 0; border-radius: 24px; background: var(--color-paper); color: var(--color-ink); text-align: start; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.choice:hover, .choice[aria-expanded="true"] { background: var(--color-accent); }
+.choice:active { transform: scale(0.985); }
+.choice:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+.choice-text { display: grid; gap: var(--space-2xs); }
+.choice-name { font-family: var(--font-display); font-weight: 400; font-size: clamp(1.75rem, 1.6vw + 1rem, 2.25rem); line-height: 1.1; letter-spacing: var(--tracking-display); }
+.choice-line { line-height: 1.4; color: var(--color-ink-2); }
+.choice-go { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-pill); background: var(--color-ink); color: var(--color-paper); transition: transform var(--dur-short) var(--ease-out); }
+.choice:hover .choice-go { transform: translateX(3px); }
+.choice[aria-expanded="true"] .choice-go { transform: rotate(90deg); }
+.patient-note { max-width: none; margin-block-start: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-night-rule); border-radius: 24px; background: var(--color-night-2); }
+@media (max-width: 48rem) {
   .join-main { padding-block: var(--space-lg) var(--space-2xl); }
+  .join h1 { margin-block-end: var(--space-xl); }
   .choices { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
-  .choice { min-height: 136px; }
+  .choice { min-height: 112px; }
 }

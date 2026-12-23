@@ -29,7 +29,7 @@
 
   function draw(t) {
     ctx.clearRect(0, 0, W, H);
-    const cx = W / 2, cy = H * 0.52, R = W < 820 ? H * 0.8 : Math.max(W * 0.46, H * 0.7);
+    const cx = W / 2, cy = H * 0.52, R = W < 820 ? H * 0.8 : Math.max(W * 0.56, H * 0.86);
     for (const d of dots) {
       let a;
       if (d.k < 5) {
