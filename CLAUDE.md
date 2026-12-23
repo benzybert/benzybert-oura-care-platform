@@ -30,7 +30,7 @@ src/lib/apple-health/  Apple Health: parse.ts (export.xml to daily rows, shared 
 src/lib/oura/       OAuth client, API mapping (map.ts core, map-extras.ts everything else), sync (sync.ts, sync-extras.ts), scopes.ts
 scripts/seed.ts     synthetic demo data
 drizzle/            generated SQL migrations (never hand-edit applied ones)
-docs/               ARCHITECTURE, PRIVACY, SETUP
+docs/               ARCHITECTURE, PRIVACY, SETUP, BLOG-WORKFLOW, CLINIC-FLOW (proposal: clinic flow, feature flags per clinic; not built)
 ```
 
 ## Workflow
