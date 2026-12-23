@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" dir="ltr" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>today: the data exists, the full picture doesn’t</title>
+
+<meta name="description" content="today connects your wearables, labs and medications into one story any caregiver can read.">
+<script>document.documentElement.className = 'js' + (matchMedia('(prefers-reduced-motion: reduce)').matches || matchMedia('(max-height: 600px)').matches ? ' rm' : '');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="page.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<canvas id="field" aria-hidden="true"></canvas>
+
+<header class="nav" id="nav" data-on="dark">
+  <a class="wordmark" href="#top" aria-label="today, back to the top">today</a>
+  <nav aria-label="Primary"><ul>
+    <li><a href="#story">The story</a></li>
+    <li><a href="#cases">Use cases</a></li>
+    <li><a href="#privacy">Privacy</a></li>
+  </ul></nav>
+  <a class="btn btn-quiet nav-cta" href="#contact">Talk to us</a>
+</header>
+
+<main id="main">
+
+<section class="hero dark" id="top" aria-labelledby="h-hero" data-theme="dark">
+  <div class="pin">
+    <div class="hero-copy container">
+      <h1 id="h-hero"><span>The data exists.</span> <span class="second">The full picture doesn’t.</span></h1>
+      <p class="lead">today connects your wearables, labs and medications into one story.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="#contact">Book a conversation</a>
+        <a class="btn btn-quiet" href="#story">See the story</a>
+      </div>
+    </div>
+    <ul class="legend" aria-hidden="true">
+      <li style="--c: var(--c-sleep)">Sleep</li>
+      <li style="--c: var(--c-heart)">Heart</li>
+      <li style="--c: var(--c-move)">Movement</li>
+      <li style="--c: var(--c-labs)">Labs</li>
+      <li style="--c: var(--c-meds)">Medication</li>
+    </ul>
+    <p class="stage-cap" aria-hidden="true">Every source is complete. Nothing connects them.</p>
+    <p class="gap-cap" aria-hidden="true">The missing picture</p>
+    <p class="scroll-cue" aria-hidden="true">Scroll</p>
+  </div>
+</section>
+
+<section class="ledger light" id="five" aria-labelledby="h-five" data-theme="light">
+  <div class="pin">
+    <div class="container ledger-grid">
+      <div class="ledger-head">
+        <h2 id="h-five">Your health lives in five apps.</h2>
+        <p class="turn">Your caregivers see none of them.</p>
+      </div>
+      <ol class="ledger-list">
+        <li><span class="what">Sleep</span><span class="where">in the wearable’s app</span></li>
+        <li><span class="what">Workouts</span><span class="where">on the watch</span></li>
+        <li><span class="what">Blood tests</span><span class="where">a PDF in your email</span></li>
+        <li><span class="what">Medication</span><span class="where">in your head</span></li>
+        <li class="last"><span class="what">The visit</span><span class="where">a quarter hour, with none of them</span></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="story dark" id="story" aria-labelledby="h-story" data-theme="dark">
+  <div class="pin">
+    <div class="container story-grid">
+      <div class="story-copy">
+        <h2 id="h-story">Thirty nights, one story.</h2>
+        <p class="sub">A sample patient, 67.</p>
+        <ol class="chapters">
+          <li><span class="day">Day 18</span><p>A trip. Sleep turns shallow. The watch records it and explains nothing.</p></li>
+          <li><span class="day">Day 22</span><p>A new medication. Resting heart rate starts to climb.</p></li>
+          <li><span class="day">Day 27</span><p>A blood test. The result waits in a PDF.</p></li>
+          <li><span class="day">Day 30</span><p>The visit. “How are you sleeping?” “Fine.”</p></li>
+          <li class="with"><span class="day">With today</span><p>The caregiver opens one page and sees all of it, against the patient’s own normal.</p></li>
+        </ol>
+      </div>
+      <div class="story-stage">
+        <figure class="chart">
+          <svg class="chart-svg" viewBox="0 0 640 300" role="img" aria-labelledby="chart-t chart-d" focusable="false">
+            <title id="chart-t">Resting heart rate over 30 nights</title>
+            <desc id="chart-d">Resting heart rate holds near 58 beats per minute, then climbs from night 21 to about 64. A trip, a new medication and a blood test are marked along the way.</desc>
+            <defs><clipPath id="reveal"><rect id="reveal-rect" x="0" y="0" width="640" height="300"/></clipPath></defs>
+            <rect class="band" x="44" y="131.1" width="580" height="68.8"/>
+            <line class="grid" x1="44" x2="624" y1="220.5" y2="220.5"/><text class="tick" x="34" y="224.5" text-anchor="end">54</text><line class="grid" x1="44" x2="624" y1="165.5" y2="165.5"/><text class="tick" x="34" y="169.5" text-anchor="end">58</text><line class="grid" x1="44" x2="624" y1="110.5" y2="110.5"/><text class="tick" x="34" y="114.5" text-anchor="end">62</text><line class="grid" x1="44" x2="624" y1="55.5" y2="55.5"/><text class="tick" x="34" y="59.5" text-anchor="end">66</text>
+            <line class="base" x1="44" x2="624" y1="165.5" y2="165.5"/>
+            <g clip-path="url(#reveal)">
+              <rect class="trip" x="384" y="20" width="40" height="228"/>
+              <line class="mark" x1="464" x2="464" y1="20" y2="248"/>
+              <line class="mark" x1="564" x2="564" y1="20" y2="248"/>
+              <polyline class="ln-data" points="44.0,173.8 64.0,180.6 84.0,158.6 104.0,176.5 124.0,164.1 144.0,171.0 164.0,184.7 184.0,165.5 204.0,186.1 224.0,168.3 244.0,176.5 264.0,183.4 284.0,168.3 304.0,151.8 324.0,182.0 344.0,177.9 364.0,160.0 384.0,138.0 404.0,162.7 424.0,169.6 444.0,128.4"/>
+              <polyline class="ln-attn" points="444.0,128.4 464.0,118.8 484.0,89.9 504.0,87.1 524.0,103.6 544.0,89.9 564.0,73.4 584.0,77.5 604.0,88.5 624.0,81.6"/>
+              <circle class="dot" cx="624.0" cy="81.6" r="5"/>
+              <g class="labels"><text x="404" y="270" text-anchor="middle">Trip</text><text x="464" y="288" text-anchor="middle">New medication</text><text x="564" y="270" text-anchor="middle">Blood test</text></g>
+            </g>
+            <text class="axis" x="44" y="294" text-anchor="start">Night 1</text>
+            <text class="axis" x="624" y="294" text-anchor="end">Night 30</text>
+          </svg>
+          <figcaption class="sample">Sample data</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cases light" id="cases" aria-labelledby="h-cases" data-theme="light">
+  <div class="container cases-grid">
+    <div class="cases-head"><h2 id="h-cases">One picture, many reasons.</h2></div>
+    <div class="cases-body">
+      <div class="grp" style="--g: var(--c-heart)">
+        <h3>For people and families</h3>
+        <ul>
+          <li><strong>Before an appointment</strong><span>Bring one page, not a quarter hour of guessing.</span></li>
+          <li><strong>A new medication</strong><span>See if sleep or heart rate moved after the change.</span></li>
+          <li><strong>An aging parent</strong><span>Family sees heart status and open alerts, and can answer “I’m on it.”</span></li>
+          <li><strong>Training and recovery</strong><span>Tell a hard week from the start of a problem. We are exploring this.</span></li>
+        </ul>
+      </div>
+      <div class="grp" style="--g: var(--c-labs)">
+        <h3>For caregivers and clinics</h3>
+        <ul>
+          <li><strong>Cardiac rehab</strong><span>Follow recovery between sessions, not only at them.</span></li>
+          <li><strong>Long-term conditions</strong><span>Watch the trend between appointments.</span></li>
+          <li><strong>After surgery or illness</strong><span>See the return to baseline at home. We are exploring this.</span></li>
+          <li><strong>Longevity and wellness</strong><span>Keep the story going after the client leaves. We are exploring this.</span></li>
+          <li><strong>Any kind of clinic</strong><span>Biofeedback, physiotherapy, sleep, nutrition or a practice of your own. Tell us how you work and we will shape it to fit.</span></li>
+        </ul>
+      </div>
+      <div class="grp" style="--g: var(--c-sleep)">
+        <h3>For organizations</h3>
+        <ul>
+          <li><strong>Workplace and insurer programs</strong><span>Anonymous group averages, never one person.</span></li>
+          <li><strong>Pilots and studies</strong><span>Start with one defined group and learn what context changes. We are exploring this.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="privacy dark" id="privacy" aria-labelledby="h-privacy" data-theme="dark">
+  <div class="container privacy-grid">
+    <div class="privacy-copy">
+      <h2 id="h-privacy">Consent comes before data.</h2>
+      <p class="lead">Each audience is a separate yes. Nothing is shared until you give it.</p>
+      <dl class="rules">
+        <div style="--c: var(--c-sleep)"><dt class="num">0</dt><dd>shared by default</dd></div>
+        <div style="--c: var(--c-heart)"><dt class="num">3</dt><dd>separate consents</dd></div>
+        <div style="--c: var(--c-move)"><dt class="num">5</dt><dd>people at least before an organization sees an average</dd></div>
+        <div style="--c: var(--c-labs)"><dt class="num">90</dt><dd>days at most in a shared link</dd></div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<section class="finale dark" id="contact" aria-labelledby="h-contact" data-theme="dark">
+  <div class="container finale-grid">
+    <div>
+      <h2 id="h-contact">See the full picture.</h2>
+      <p class="lead">Pick a time that suits you, or leave your email and we will write.</p>
+      <p class="book"><a class="btn btn-primary" href="https://calendly.com/benzybert1/30min" target="_blank" rel="noopener">Book 30 minutes</a></p>
+    </div>
+    <form class="signup" data-endpoint="/api/signup" novalidate>
+      <label for="email">Work email</label>
+      <div class="signup-row">
+        <input id="email" name="email" type="email" dir="ltr" autocomplete="email" required placeholder="name@example.com" aria-describedby="email-help">
+        <button class="btn btn-quiet" type="submit">Send</button>
+      </div>
+      <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <p class="signup-help" id="email-help" aria-live="polite"></p>
+    </form>
+  </div>
+  <p class="xl" aria-hidden="true"><span style="--c: var(--c-sleep); --i: 0">t</span><span style="--c: var(--c-heart); --i: 1">o</span><span style="--c: var(--c-move); --i: 2">d</span><span style="--c: var(--c-labs); --i: 3">a</span><span style="--c: var(--c-meds); --i: 4">y</span></p>
+</section>
+</main>
+
+<footer class="footer container" data-theme="dark">
+  <p class="fine">Sample data is illustrative. today is not a medical device and does not diagnose.</p>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>
