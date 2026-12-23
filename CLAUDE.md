@@ -31,7 +31,7 @@ src/lib/oura/       OAuth client, API mapping (map.ts core, map-extras.ts everyt
 scripts/seed.ts     synthetic demo data
 sites/today/        the new system, "today" (plain HTML, own Vercel project `today-health-context`): public site, `/join`, `/login`, `/onboarding`, `api/` (sign-up and request emails). See "The new system" below. Not the export on the branch muse/today-site
 drizzle/            generated SQL migrations (never hand-edit applied ones)
-docs/               ARCHITECTURE, PRIVACY, SETUP, BLOG-WORKFLOW, CLINIC-FLOW (proposal: clinic flow, feature flags per clinic; not built)
+docs/               ARCHITECTURE, PRIVACY, SETUP, BLOG-WORKFLOW, CLINIC-FLOW (proposal: clinic flow, feature flags per clinic; not built), MESSAGES (the new system's message rules; preview only)
 ```
 
 ## The new system: "today" (owner's decision, Dec 2026)
@@ -42,6 +42,7 @@ The owner is building a **new system, separate from this platform**. It lives in
 - Sign-in is Continue with Apple and Google (Supabase Auth, PKCE, `auth.js`). Then onboarding (`onboarding.js`), styled after the owner's reference: warm light on top, one rounded sheet, back button and progress bar, one black button (`app.css`). The home page's design stays as it is (the owner likes it).
 - **Plan onboarding with the owner, screen by screen (his instruction, Dec 2026).** Do not invent screens or questions: agree on a screen (what it asks, who sees the answer, can it be skipped) before building it. He also said not to pause the `jobscout` Supabase project to make room for this one.
 - Screens so far: (1) "Connect your devices": Oura connects for real through its browser-only flow (token discarded, approval remembered on the device for 30 days, nothing read or shared; move to the server flow when there is a database); Apple Health, Garmin, WHOOP, Fitbit are "Later" with a Request button (`api/request.js`, one email per service per day, service name only). (2) "How should we reach you?": WhatsApp is a `wa.me` link the patient sends from (no API, nothing automatic), iMessage is "Later". Settings `ouraClientId` and `whatsappNumber` are in `config.js`; while empty, the buttons say they are not connected. `ouraClientId` is the old platform's Oura app (a public id, not the secret); that app must list `<site>/onboarding` as a redirect URI, or Oura answers 400.
+- **WhatsApp is where the product talks to people, not a contact button** (owner, Dec 2026; `docs/MESSAGES.md`). "Messages" is a feature with settings, and general rules decide what is sent: when, if, send to patient and/or therapist ("caregiver" means the therapist). Three portals: admin (on or off, limits), therapist (writes the rules), patient (not built). `/messages` is a clickable preview with made-up patients: nothing is saved or sent. Logic only in `sites/today/rules.mjs` (tests in `sites/today-tests`); add triggers, measures, channels and texts as list entries there, and keep "broken or unknown means do not send". Message texts carry no numbers, names or health details.
 - Until `config.js` is filled, the screens run as a preview that saves nothing and say so. Keep that honest: no button may look like it signed someone in when it did not.
 
 ## Workflow

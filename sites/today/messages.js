@@ -1,0 +1,186 @@
+/* /messages, a preview of two portals over one feature: the admin switches Messages on and sets the
+   limits, the therapist writes the rules. Everything lives in this tab's memory: no storage, no network. */
+import {
+  COMPARISONS, MAX_CONDITIONS, MAX_NIGHTS, MAX_PER_DAY, MEASURES, RECIPIENTS, TRIGGERS,
+  describeCondition, ruleProblems, runRules, settingsProblems, usualRange,
+} from './rules.mjs';
+import { samplePatients } from './sample-patients.mjs';
+
+const $ = (id) => document.getElementById(id);
+const view = $('view'), status = $('status'), sheet = $('sheet');
+
+const settings = { on: true, quietFrom: 21 * 60, quietTo: 8 * 60, maxPerDay: 1 };
+const newCondition = (measure = 'hrv') => ({ measure, comparison: 'above', value: MEASURES[measure].start, nights: 1 });
+const newRule = () => ({ trigger: 'new_night', conditions: [newCondition()], recipients: ['patient', 'therapist'], channel: 'whatsapp', message: 'new_update' });
+const rules = [newRule()];
+const patients = samplePatients(new Date().toISOString().slice(0, 10));
+let portal = 'therapist', patientId = patients[0].id;
+let editing = null; // { index (rules.length for a new one), draft }
+
+const pad = (n) => String(n).padStart(2, '0');
+const clock = (minute) => (Number.isInteger(minute) ? `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}` : '');
+const minutes = (text) => { const m = /^(\d\d):(\d\d)/.exec(text); return m ? m[1] * 60 + +m[2] : Number.NaN; };
+const people = (list) => list.map((r) => RECIPIENTS[r].label.toLowerCase()).join(' and ');
+const say = (text) => { status.textContent = text; };
+
+/* element(tag, { attributes, onclick… }, …children): text is always text, never HTML */
+function element(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (key === 'checked' || key === 'disabled' || key === 'value') node[key] = value;
+    else if (value !== undefined && value !== false) node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
+  return node;
+}
+
+const choice = (label, key, options, value, onchange) => {
+  const select = element('select', { class: 'control', 'aria-label': label, 'data-key': key, onchange: (event) => onchange(event.target.value) },
+    ...options.map(([id, text]) => element('option', { value: id }, text)));
+  select.value = String(value);
+  return select;
+};
+const upTo = (n) => Array.from({ length: n }, (_, i) => [String(i + 1), String(i + 1)]);
+const heading = (text) => element('h1', { tabindex: '-1' }, text);
+
+/* ---- Admin ---- */
+function adminView() {
+  const problems = element('p', { class: 'note error', role: 'alert' });
+  const check = () => { problems.textContent = settingsProblems(settings).join(' ') + (settingsProblems(settings).length ? ' Nothing sends until then.' : ''); };
+  const time = (key, label) => element('input', { class: 'control', type: 'time', 'aria-label': label, value: clock(settings[key]), oninput: (event) => { settings[key] = minutes(event.target.value); check(); } });
+  const limits = element('fieldset', { class: 'box', disabled: !settings.on },
+    element('legend', { class: 'visually-hidden' }, 'Limits'),
+    element('div', { class: 'row' },
+      element('span', { class: 'name' }, 'Quiet hours', element('small', {}, 'Messages wait until they end.')),
+      element('span', { class: 'sentence' }, time('quietFrom', 'Quiet hours start'), 'to', time('quietTo', 'Quiet hours end'))),
+    element('div', { class: 'row' },
+      element('span', { class: 'name' }, 'Most messages a day', element('small', {}, 'For each person, from all rules.')),
+      choice('Most messages a day', 'max', upTo(MAX_PER_DAY), settings.maxPerDay, (value) => { settings.maxPerDay = Number(value); check(); })));
+  check();
+  return [
+    heading('Messages'),
+    element('p', { class: 'sub' }, 'For the whole clinic'),
+    element('div', { class: 'box' }, element('label', { class: 'row' },
+      element('span', { class: 'name' }, 'WhatsApp messages', element('small', {}, 'Off keeps the rules and stops sending.')),
+      element('input', { class: 'switch', type: 'checkbox', role: 'switch', checked: settings.on, onchange: (event) => { settings.on = event.target.checked; limits.disabled = !settings.on; say(settings.on ? 'Messages is on.' : 'Messages is off. No rule sends.'); } }))),
+    limits, problems,
+  ];
+}
+
+/* ---- Therapist: the list ---- */
+const stoppedNote = () => {
+  if (!settings.on) return 'Messages is off for this clinic. Rules can be written, but nothing sends until the admin turns it on.';
+  if (settingsProblems(settings).length) return 'The admin’s limits aren’t complete, so nothing sends.';
+  return '';
+};
+const warning = () => (stoppedNote() ? element('p', { class: 'warn' }, stoppedNote()) : null);
+
+function listView() {
+  return [
+    heading('Message rules'),
+    element('p', { class: 'sub' }, 'Who gets a WhatsApp, and when.'),
+    warning(),
+    rules.length
+      ? element('ul', { class: 'services' }, ...rules.map((rule, index) => {
+        const text = rule.conditions.map(describeCondition).join(' and ');
+        return element('li', { class: 'rule' },
+          element('span', { class: 'name' }, text, element('small', {}, `To ${people(rule.recipients)}`)),
+          element('button', { class: 'pill', type: 'button', 'aria-label': `Edit: ${text}`, onclick: () => edit(index) }, 'Edit'));
+      }))
+      : element('p', { class: 'note' }, 'No rules yet. Nothing sends.'),
+    element('div', { class: 'stack' }, element('button', { class: 'cta', type: 'button', onclick: () => edit(rules.length) }, 'New rule')),
+  ];
+}
+
+/* ---- Therapist: the builder ---- */
+function edit(index) {
+  editing = { index, draft: structuredClone(rules[index] ?? newRule()) };
+  say('');
+  render(true);
+}
+function leave(message) { editing = null; render(true); say(message); }
+
+function conditionRow(condition, index, changed, redraw) {
+  const { conditions } = editing.draft, measure = MEASURES[condition.measure], n = conditions.length > 1 ? ` ${index + 1}` : '';
+  return element('div', { class: 'part' },
+    index > 0 && element('span', { class: 'and' }, 'and'),
+    element('div', { class: 'sentence' },
+      choice(`Measure${n}`, `measure${index}`, Object.entries(MEASURES).map(([id, m]) => [id, m.label]), condition.measure, (id) => { condition.measure = id; condition.value = MEASURES[id].start; redraw(`measure${index}`); }),
+      choice(`Comparison${n}`, `comparison${index}`, Object.entries(COMPARISONS).map(([id, c]) => [id, c.label]), condition.comparison, (id) => { condition.comparison = id; redraw(`comparison${index}`); }),
+      !COMPARISONS[condition.comparison].usual && element('input', { class: 'control', type: 'number', inputmode: 'decimal', step: 'any', min: measure.min, max: measure.max, 'aria-label': `Number${n}${measure.unit ? `, ${measure.unit}` : ''}`, value: condition.value ?? '',
+        oninput: (event) => { condition.value = event.target.value === '' ? null : event.target.valueAsNumber; event.target.setAttribute('aria-invalid', String(!(condition.value !== null && condition.value >= measure.min && condition.value <= measure.max))); changed(); } }),
+      element('span', {}, `${!COMPARISONS[condition.comparison].usual && measure.unit ? `${measure.unit} ` : ''}for`),
+      choice(`Nights in a row${n}`, `nights${index}`, upTo(MAX_NIGHTS), condition.nights, (value) => { condition.nights = Number(value); redraw(`nights${index}`); }),
+      element('span', {}, condition.nights === 1 ? 'night' : 'nights in a row'),
+      conditions.length > 1 && element('button', { class: 'textlink', type: 'button', 'aria-label': `Remove condition ${index + 1}`, onclick: () => { conditions.splice(index, 1); redraw('add'); } }, 'Remove')));
+}
+
+function editorView() {
+  const { draft, index } = editing, isNew = index === rules.length;
+  const conditionsBox = element('div', { class: 'part' }), result = element('div', { class: 'part' });
+  const save = element('button', { class: 'cta', type: 'button', onclick: () => { rules[index] = draft; leave(isNew ? 'Rule added to this preview.' : 'Rule changed in this preview.'); } }, isNew ? 'Add rule' : 'Done');
+  const changed = () => { save.disabled = ruleProblems(draft).length > 0; result.replaceChildren(...testResult(draft, index)); };
+  const redraw = (focusKey) => {
+    conditionsBox.replaceChildren(...draft.conditions.map((condition, i) => conditionRow(condition, i, changed, redraw)),
+      ...(draft.conditions.length < MAX_CONDITIONS ? [element('button', { class: 'textlink', type: 'button', 'data-key': 'add', onclick: () => {
+        const unused = Object.keys(MEASURES).find((id) => !draft.conditions.some((c) => c.measure === id));
+        draft.conditions.push(newCondition(unused)); redraw(`measure${draft.conditions.length - 1}`);
+      } }, 'Add a condition')] : []));
+    if (focusKey) conditionsBox.querySelector(`[data-key="${focusKey}"]`)?.focus();
+    changed();
+  };
+  redraw();
+  const who = Object.entries(RECIPIENTS).map(([id, { label }]) => element('label', { class: 'check' },
+    element('input', { type: 'checkbox', checked: draft.recipients.includes(id), onchange: (event) => { draft.recipients = Object.keys(RECIPIENTS).filter((r) => (r === id ? event.target.checked : draft.recipients.includes(r))); changed(); } }), label));
+  return [
+    heading(isNew ? 'New rule' : 'Edit rule'),
+    warning(),
+    element('div', { class: 'builder' },
+      element('div', { class: 'part' },
+        element('section', { class: 'box' }, element('h2', {}, 'When'), element('p', {}, `${TRIGGERS[draft.trigger].label[0].toUpperCase()}${TRIGGERS[draft.trigger].label.slice(1)}.`)),
+        element('section', { class: 'box' }, element('h2', {}, 'If'), conditionsBox),
+        element('section', { class: 'box' }, element('h2', {}, 'Send a WhatsApp to'), element('div', { class: 'checks', role: 'group', 'aria-label': 'Send to' }, ...who))),
+      element('section', { class: 'box' },
+        element('div', { class: 'row' }, element('h2', {}, 'Test it'), choice('Sample patient', 'patient', patients.map((p) => [p.id, p.name]), patientId, (id) => { patientId = id; changed(); })),
+        result)),
+    element('div', { class: 'stack' }, save,
+      element('button', { class: 'textlink', type: 'button', onclick: () => leave('') }, 'Cancel'),
+      !isNew && element('button', { class: 'textlink', type: 'button', onclick: () => { rules.splice(index, 1); leave('Rule deleted from this preview.'); } }, 'Delete rule')),
+  ];
+}
+
+/* Runs the draft in its place among the other rules, so the daily limit counts the way it would. */
+function testResult(draft, index) {
+  const problems = ruleProblems(draft);
+  if (problems.length) return [element('p', { class: 'verdict', role: 'status' }, 'Not ready to test.'), ...[...new Set(problems)].map((text) => element('p', {}, text))];
+  const { nights } = patients.find((p) => p.id === patientId);
+  const all = [...rules]; all[index] = draft;
+  const run = runRules({ rules: all, settings, nights }).map((night) => ({ ...night, result: night.results[index] }));
+  const { result, day, arrivedAt } = run.at(-1), times = run.filter((night) => night.result.sends).length;
+  const range = usualRange(new Map(nights.map((night) => [night.day, night])), day, draft.conditions[0].measure);
+  const { subject, unit } = MEASURES[draft.conditions[0].measure];
+  const verdict = result.sends ? 'After last night, it would send.' : result.stopped ? 'It would not send: Messages is stopped by the admin.' : result.matched ? 'It would not send: the daily limit is reached.' : 'After last night, it would not send.';
+  return [
+    element('p', { class: 'note', style: 'text-align: start' }, `${range ? `Usual ${subject === 'HRV' ? subject : subject.toLowerCase()}: ${range.lo} to ${range.hi}${unit ? ` ${unit}` : ''}. ` : ''}Last night’s data arrived at ${clock(arrivedAt)}.`),
+    element('p', { class: 'verdict', role: 'status' }, verdict),
+    element('ul', { class: 'reasons' }, ...result.reasons.map((reason) => element('li', { class: reason.met ? 'met' : undefined },
+      element('span', { class: 'mark', 'aria-hidden': 'true' }), element('span', {}, element('span', { class: 'visually-hidden' }, reason.met ? 'True: ' : 'Not true: '), reason.text)))),
+    ...result.deliveries.map((delivery) => element('div', { class: 'outgoing' },
+      element('small', {}, `To the ${RECIPIENTS[delivery.recipient].label.toLowerCase()}${delivery.sends ? ` at ${clock(delivery.minute)}${delivery.delayed ? ', after quiet hours' : ''}` : `: not sent, they already got ${settings.maxPerDay === 1 ? 'a message' : `${settings.maxPerDay} messages`} that day`}`),
+      delivery.sends && element('p', { class: 'bubble' }, delivery.text, element('span', {}, location.host)))),
+    element('p', {}, `In the last 30 nights: ${times === 0 ? 'it would never have sent' : times === 1 ? 'it would have sent once' : `it would have sent ${times} times`}.`),
+  ];
+}
+
+/* ---- */
+function render(focus) {
+  for (const name of ['admin', 'therapist']) $(`to-${name}`).removeAttribute('aria-current');
+  $(`to-${portal}`).setAttribute('aria-current', 'page');
+  sheet.classList.toggle('wide', portal === 'therapist' && !!editing);
+  view.replaceChildren(...(portal === 'admin' ? adminView() : editing ? editorView() : listView()).filter(Boolean));
+  if (focus) { view.querySelector('h1').focus({ preventScroll: true }); scrollTo(0, 0); }
+}
+/* An open rule stays open, so the admin's change can be tested on it straight away. */
+for (const name of ['admin', 'therapist']) $(`to-${name}`).addEventListener('click', () => { portal = name; say(''); render(false); });
+render(false);

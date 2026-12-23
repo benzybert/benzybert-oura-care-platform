@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Messages: today</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/base.css">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/messages.css">
+</head>
+<body class="app">
+<main class="sheet portal" id="sheet">
+  <nav class="portals" aria-label="Portal">
+    <button type="button" id="to-admin">Admin</button>
+    <button type="button" id="to-therapist">Therapist</button>
+  </nav>
+  <p class="note preview">Preview. Sample patients. Nothing is saved or sent.</p>
+  <div id="view" class="view"></div>
+  <p class="note" id="status" role="status"></p>
+  <noscript><p class="note">This page needs JavaScript.</p></noscript>
+</main>
+<script type="module" src="/messages.js"></script>
+</body>
+</html>
