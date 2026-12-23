@@ -32,6 +32,9 @@ main, .footer { position: relative; z-index: var(--z-base); }
 .nav ul { display: flex; gap: var(--space-xl); margin: 0; padding: 0; list-style: none; }
 .nav nav a { display: inline-block; padding-block: 0.65rem; color: inherit; text-decoration: none; font-size: var(--text-sm); opacity: 0.8; transition: opacity var(--dur-short) var(--ease-out); }
 .nav nav a:hover { opacity: 1; text-decoration: underline; }
+/* for people who already joined: plain text beside the button, on phones too (where the links are hidden) */
+.nav-login { display: inline-flex; align-items: center; min-height: 44px; margin-inline: auto calc(var(--space-md) - var(--space-xl)); color: inherit; font-size: var(--text-sm); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.nav-login:hover { text-decoration: underline; }
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding-inline: var(--space-lg); border: var(--rule-hair) solid transparent; border-radius: var(--radius-pill); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
 .btn:active { transform: translateY(1px); }
 .btn:disabled, .btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
@@ -41,7 +44,7 @@ main, .footer { position: relative; z-index: var(--z-base); }
 .btn-quiet:hover { border-color: currentColor; }
 .nav-cta { min-height: 40px; font-size: var(--text-sm); }
 /* the one button in the header: small and solid, in the text colour so the amber stays with the hero's action */
-.nav-join { padding-inline: 1.125rem; background: var(--color-night-ink); color: var(--color-night); }
+.nav-join { padding-inline: 1.125rem; white-space: nowrap; background: var(--color-night-ink); color: var(--color-night); }
 .nav-join:hover { background: var(--color-accent); color: var(--color-accent-ink); }
 .nav[data-on="light"] .nav-join { background: var(--color-ink); color: var(--color-paper); }
 .nav[data-on="light"] .nav-join:hover { background: var(--color-ink-2); }
@@ -175,7 +178,8 @@ h1 span { display: block; }
 @media (max-width: 60rem) {
   :root { --gutter: 24px; }
   .nav nav { display: none; }
-  .nav { justify-content: space-between; padding-block: var(--space-sm); }
+  .nav { justify-content: space-between; gap: var(--space-md); padding-block: var(--space-sm); }
+  .nav-login { margin-inline-end: 0; }
   .nav[data-on="light"] { background: color-mix(in oklch, var(--color-paper) 92%, transparent); }
   .ledger-list li { padding-block: var(--space-md); }
   .what { font-size: var(--text-2xl); }

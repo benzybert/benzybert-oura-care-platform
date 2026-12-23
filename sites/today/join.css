@@ -17,6 +17,8 @@
 .choice:hover .choice-go { transform: translateX(3px); }
 .choice[aria-expanded="true"] .choice-go { transform: rotate(90deg); }
 .patient-note { max-width: none; margin-block-start: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-night-rule); border-radius: 24px; background: var(--color-night-2); }
+.join-login { max-width: none; margin-block: var(--space-lg) 0; text-align: center; font-size: var(--text-sm); }
+.join-login a { display: inline-block; min-width: 44px; padding-block: 0.65rem; color: inherit; font-weight: 600; }
 @media (max-width: 48rem) {
   .join-main { padding-block: var(--space-lg) var(--space-2xl); }
   .join h1 { margin-block-end: var(--space-xl); }
