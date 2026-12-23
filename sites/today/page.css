@@ -40,6 +40,7 @@ main, .footer { position: relative; z-index: var(--z-base); }
 .btn-quiet { background: transparent; color: inherit; border-color: color-mix(in oklch, currentColor 45%, transparent); }
 .btn-quiet:hover { border-color: currentColor; }
 .nav-cta { min-height: 40px; font-size: var(--text-sm); }
+.nav-actions { display: flex; align-items: center; gap: var(--space-xs); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
 
 /* pinned sections: tall wrappers only when scripting is on and motion is allowed */
@@ -188,7 +189,7 @@ h1 span { display: block; }
   .js:not(.rm) .chapters li::before { display: none; }
   .js:not(.rm) .chapters li { padding-inline: 0; }
 }
-@media (max-width: 40rem) { .rules { grid-template-columns: minmax(0, 1fr); } .signup-row { flex-direction: column; } .signup .btn { width: 100%; } .ledger-list li { flex-direction: column; gap: var(--space-3xs); } .where { text-align: start; } }
+@media (max-width: 40rem) { .nav-talk { display: none; } .rules { grid-template-columns: minmax(0, 1fr); } .signup-row { flex-direction: column; } .signup .btn { width: 100%; } .ledger-list li { flex-direction: column; gap: var(--space-3xs); } .where { text-align: start; } }
 @media (max-width: 40rem) {
   .chart-svg .tick, .chart-svg .labels text { font-size: 24px; }
   .chart-svg .axis { display: none; }

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Join today</title>
+
+<meta name="description" content="Join today as a therapist or as a patient.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300;6..72,400&family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/page.css">
+<link rel="stylesheet" href="/join.css">
+</head>
+<body class="join">
+<canvas id="field" aria-hidden="true"></canvas>
+
+<header class="join-nav">
+  <a class="wordmark" href="/" aria-label="today, back to the site">today</a>
+  <a class="btn btn-quiet nav-cta" href="/">Back to the site</a>
+</header>
+
+<main class="join-main">
+  <h1>Join today</h1>
+  <p class="lead">Are you a therapist or a patient?</p>
+  <div class="choices">
+    <a class="choice choice-therapist" href="/#contact">
+      <span class="choice-name">I’m a therapist</span>
+      <span class="choice-line">I follow patients between visits.</span>
+    </a>
+    <button class="choice choice-patient" type="button" id="patient" aria-expanded="false" aria-controls="patient-note">
+      <span class="choice-name">I’m a patient</span>
+      <span class="choice-line">My therapist asked me to join.</span>
+    </button>
+  </div>
+  <div role="status">
+    <p class="patient-note" id="patient-note" hidden><strong>You join with a personal link or QR code from your therapist.</strong> Open it on your phone to start. No link yet? Ask your therapist for one.</p>
+  </div>
+</main>
+
+<script src="/join.js"></script>
+</body>
+</html>

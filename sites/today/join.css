@@ -1,0 +1,23 @@
+/* The join page: one question, two buttons, over the ring from the home page. */
+.join { min-height: 100svh; display: flex; flex-direction: column; }
+.join-nav { position: relative; z-index: var(--z-base); display: flex; align-items: center; justify-content: space-between; padding: var(--space-md) var(--gutter); }
+.join-main { flex: 1; width: 100%; max-width: 880px; margin-inline: auto; padding: var(--space-xl) var(--gutter) var(--space-3xl); display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.join h1 { max-width: none; }
+.join .lead { max-width: none; margin-block: var(--space-md) var(--space-xl); color: var(--color-night-ink); }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
+.choice { display: flex; flex-direction: column; justify-content: flex-end; gap: var(--space-xs); min-height: 184px; padding: var(--space-lg); border: 0; border-radius: 20px; color: var(--color-ink); text-align: start; text-decoration: none; cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
+.choice:hover { transform: translateY(-3px); }
+.choice:active { transform: translateY(0); }
+.choice-therapist { background: var(--color-accent); }
+.choice-therapist:hover { background: color-mix(in oklch, var(--color-accent) 80%, var(--color-paper)); }
+.choice-patient { background: var(--color-paper); }
+.choice-patient:hover { background: var(--color-paper-2); }
+.choice:focus-visible { outline: 3px solid var(--color-night-ink); outline-offset: 4px; }
+.choice-name { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--text-section); line-height: 1.05; letter-spacing: var(--tracking-display); }
+.choice-line { font-size: var(--text-md); line-height: 1.4; }
+.patient-note { max-width: none; margin-block-start: var(--space-md); padding: var(--space-lg); border: var(--rule-hair) solid var(--color-night-rule); border-radius: 20px; background: var(--color-night-2); text-align: start; }
+@media (max-width: 40rem) {
+  .join-main { padding-block: var(--space-lg) var(--space-2xl); }
+  .choices { grid-template-columns: minmax(0, 1fr); gap: var(--space-sm); }
+  .choice { min-height: 136px; }
+}

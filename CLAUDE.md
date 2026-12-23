@@ -29,6 +29,7 @@ src/components/health-score/  the health score tab: score-parts.tsx (server: dia
 src/lib/apple-health/  Apple Health: parse.ts (export.xml to daily rows, shared aggregator), read-file.ts (zip/xml streaming in the browser), rows.ts (AppleDay, sanitizing), puls.ts (PulsHealth sync protocol), rebuild.ts, status.ts, insights.ts; server side in src/lib/apple-health-data.ts and apple-health-sync.ts
 src/lib/oura/       OAuth client, API mapping (map.ts core, map-extras.ts everything else), sync (sync.ts, sync-extras.ts), scopes.ts
 scripts/seed.ts     synthetic demo data
+sites/today/        the public "today" site (plain HTML, own Vercel project `today-health-context`; the starting point for the clinic flow, `/join`). Not the export on the branch muse/today-site
 drizzle/            generated SQL migrations (never hand-edit applied ones)
 docs/               ARCHITECTURE, PRIVACY, SETUP, BLOG-WORKFLOW, CLINIC-FLOW (proposal: clinic flow, feature flags per clinic; not built)
 ```
