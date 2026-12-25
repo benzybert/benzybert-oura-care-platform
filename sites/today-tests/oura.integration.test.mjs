@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays } from '../today/rules.mjs';
 import { canRun, startWorld } from './world.mjs';
 
@@ -180,6 +180,38 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     expect((await pat.request('/api/cron', { headers: { authorization: 'Bearer cron-secret' } })).data).toEqual({ updated: 1 });
     expect((await world.sql`select count(*)::int as n from users`)[0].n).toBe(before - 1);
     expect((await pat.get('/api/me')).data.patient).toBe(true);
+  });
+
+  it('lets one person be admin, therapist and their own patient', async () => {
+    const accept = async (kind) => {
+      const { data: made } = await owner.post('/api/invites', { action: 'create', kind, name: 'Me' });
+      expect((await owner.post('/api/invites', { action: 'take', token: world.tokenIn(made.link) })).status).toBe(200);
+      const { data } = await owner.get('/api/invites?action=mine');
+      return owner.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.version });
+    };
+    expect((await accept('therapist')).data).toEqual({ kind: 'therapist' });
+    expect((await accept('patient')).data).toEqual({ kind: 'patient' });
+    expect((await connect(owner)).status).toBe(200);
+    expect((await owner.get('/api/me')).data).toMatchObject({ admin: true, therapist: true, patient: true, oura: { state: 'connected' }, sharing: [{ name: 'Olive Owner' }] });
+    const mine = await linkId(owner);
+    expect((await open(owner, mine)).data.nights).toHaveLength(60);
+    expect((await open(owner)).status).toBe(404); // still not another therapist's patient
+    expect((await owner.post('/api/patients', { action: 'stop', id: mine })).status).toBe(200);
+    expect((await open(owner, mine)).status).toBe(404);
+    await world.sql`update users set is_therapist = false where is_admin`;
+  });
+
+  it('writes why Google or Oura refused, in one word and nothing personal', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    process.env.GOOGLE_CLIENT_SECRET = 'wrong';
+    expect((await world.browser(person('owner', 'Olive Owner')).signIn()).location).toBe('/login?failed');
+    process.env.GOOGLE_CLIENT_SECRET = 'google-secret';
+    process.env.OURA_CLIENT_SECRET = 'wrong';
+    expect((await connect(pat)).status).toBe(400);
+    process.env.OURA_CLIENT_SECRET = 'oura-secret';
+    expect((await connect(pat, 'made-up')).status).toBe(400);
+    expect(log.mock.calls).toEqual([['today google refused', 401, 'invalid_client'], ['today oura refused', 401, 'invalid_client'], ['today oura refused', 400, 'invalid_grant']]);
+    log.mockRestore();
   });
 
   it('says Oura isn’t set up while its secret is missing', async () => {

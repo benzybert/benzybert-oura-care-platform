@@ -2,6 +2,7 @@
 const { createHash } = require('node:crypto');
 const config = require('./config');
 const { randomToken, same } = require('./crypto');
+const refused = require('./refused');
 
 const redirectUri = () => config.siteUrl() + '/api/auth'; // must be listed in the Google client, exactly
 
@@ -22,7 +23,7 @@ async function finish(code, secrets) {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(10000),
     body: new URLSearchParams({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(), client_id: config.googleId(), client_secret: config.googleSecret(), code_verifier: secrets.verifier }),
   });
-  if (!response.ok) return null;
+  if (!response.ok) { await refused('google', response); return null; }
   let claims;
   try { claims = JSON.parse(Buffer.from((await response.json()).id_token.split('.')[1], 'base64url').toString('utf8')); } catch { return null; }
   const ok = ['https://accounts.google.com', 'accounts.google.com'].includes(claims.iss) && claims.aud === config.googleId()

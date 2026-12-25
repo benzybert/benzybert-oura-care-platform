@@ -32,7 +32,8 @@ export async function startWorld(name) {
       const form = init.body, asked = google.codes.get(form.get('code'));
       google.codes.delete(form.get('code'));
       const { createHash } = await import('node:crypto');
-      if (!asked || form.get('client_secret') !== 'google-secret' || form.get('redirect_uri') !== `${site.url}/api/auth`
+      if (form.get('client_secret') !== 'google-secret') return Response.json({ error: 'invalid_client', error_description: 'for person@example.com' }, { status: 401 });
+      if (!asked || form.get('redirect_uri') !== `${site.url}/api/auth`
         || createHash('sha256').update(form.get('code_verifier')).digest('base64url') !== asked.challenge) return Response.json({ error: 'invalid_grant' }, { status: 400 });
       const claims = { iss: 'https://accounts.google.com', aud: 'google-id', exp: Date.now() / 1000 + 3600, nonce: asked.nonce, email_verified: true, ...asked.person, ...google.claims };
       return Response.json({ id_token: `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.x` });
@@ -53,7 +54,7 @@ export async function startWorld(name) {
       if (oura.down) return new Response('down', { status: 503 });
       if (url.pathname === '/oauth/token') {
         const form = init.body, refused = () => Response.json({ error: 'invalid_grant' }, { status: 400 });
-        if (form.get('client_secret') !== 'oura-secret') return refused();
+        if (form.get('client_secret') !== 'oura-secret') return Response.json({ error: 'invalid_client' }, { status: 401 });
         if (form.get('grant_type') === 'authorization_code') return oura.codes.delete(form.get('code')) && form.get('redirect_uri') === `${site.url}/onboarding` ? Response.json(oura.pair()) : refused();
         oura.refreshes += 1;
         return oura.refresh.delete(form.get('refresh_token')) ? Response.json(oura.pair()) : refused();

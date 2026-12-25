@@ -215,7 +215,7 @@ for (const name of ['admin', 'therapist']) $(`to-${name}`).addEventListener('cli
 try {
   const me = await get('/api/me');
   if (me.signedIn) {
-    if (!me.admin && !me.therapist) location.replace('/home');
+    if (!me.admin && !me.therapist) { location.replace('/home'); await new Promise(() => {}); } // the page is leaving
     preview = false;
     Object.assign(settings, (await get('/api/settings')).settings);
     rules = me.therapist ? (await get('/api/rules')).rules : [];

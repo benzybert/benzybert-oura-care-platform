@@ -2,6 +2,7 @@
 // platform's src/lib/oura (token.ts, map.ts), which is where the lessons in the comments come from.
 const config = require('./config');
 const { decrypt, encrypt } = require('./crypto');
+const refused = require('./refused');
 
 const DAY = 86400000, FIRST_NIGHTS = 60, REFRESH_AHEAD = 7 * DAY;
 const redirectUri = () => config.siteUrl() + '/onboarding'; // listed in the Oura app
@@ -14,7 +15,7 @@ async function tokens(form) {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(10000),
     body: new URLSearchParams({ ...form, client_id: config.ouraId(), client_secret: config.ouraSecret() }),
   });
-  if (response.status === 400 || response.status === 401) throw new Refused('oura token');
+  if (response.status === 400 || response.status === 401) { await refused('oura', response); throw new Refused('oura token'); }
   if (!response.ok) throw new Error('oura token');
   const t = await response.json();
   if (!t.access_token || !t.refresh_token || !(t.expires_in > 0)) throw new Error('oura token');
