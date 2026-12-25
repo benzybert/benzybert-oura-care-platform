@@ -79,7 +79,7 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
       const ask = (browser) => (action === 'open' ? open(browser) : browser.post('/api/patients', { action, id: link }));
       expect((await ask(dana)).status).toBe(200);
       expect((await ask(ron)).status).toBe(404); // another therapist
-      expect((await ask(owner)).status).toBe(403); // the admin
+      expect((await ask(owner)).status).toBe(404); // the admin, who has patients of their own
       expect((await ask(pat)).status).toBe(403); // a patient has no list of patients
       expect((await ask(world.browser(person('x', 'X')))).status).toBe(401);
     }
@@ -182,14 +182,13 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     expect((await pat.get('/api/me')).data.patient).toBe(true);
   });
 
-  it('lets one person be admin, therapist and their own patient', async () => {
+  it('lets the admin be their own patient', async () => {
     const accept = async (kind) => {
       const { data: made } = await owner.post('/api/invites', { action: 'create', kind, name: 'Me' });
       expect((await owner.post('/api/invites', { action: 'take', token: world.tokenIn(made.link) })).status).toBe(200);
       const { data } = await owner.get('/api/invites?action=mine');
       return owner.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.version });
     };
-    expect((await accept('therapist')).data).toEqual({ kind: 'therapist' });
     expect((await accept('patient')).data).toEqual({ kind: 'patient' });
     expect((await connect(owner)).status).toBe(200);
     expect((await owner.get('/api/me')).data).toMatchObject({ admin: true, therapist: true, patient: true, oura: { state: 'connected' }, sharing: [{ name: 'Olive Owner' }] });
@@ -198,7 +197,6 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     expect((await open(owner)).status).toBe(404); // still not another therapist's patient
     expect((await owner.post('/api/patients', { action: 'stop', id: mine })).status).toBe(200);
     expect((await open(owner, mine)).status).toBe(404);
-    await world.sql`update users set is_therapist = false where is_admin`;
   });
 
   it('writes why Google or Oura refused, in one word and nothing personal', async () => {

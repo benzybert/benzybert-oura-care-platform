@@ -1,7 +1,7 @@
 /* A therapist's patients: the list, new invites, and one patient's nights (/patients#<link id>). */
 import { $, button, element, heading, isToday, nightDate, linkTo, show } from './dom.mjs';
 import { explain, get, post, signedIn } from './server.mjs';
-import { inviteForm, linkBox, waitingRow } from './people.mjs';
+import { inviteForm, linkScreen, waitingRow } from './people.mjs';
 import { MEASURES } from './rules.mjs';
 import { amount, nightsChart, reading, series } from './nights-chart.mjs';
 
@@ -11,25 +11,26 @@ const state = ({ stopped, oura }) => (stopped ? 'Stopped sharing' : oura.state =
 
 /* ---- the list ---- */
 async function list({ message = '', link = null, inviting = false, focus = true } = {}) {
-  const { patients, waiting } = await get('/api/patients');
-  if (location.hash.length > 1) return; // moved on to a patient meanwhile
   const again = (options) => list(options).catch((error) => say(explain(error)));
   $('sheet').classList.remove('wide');
+  if (link) { say(''); return show(view, linkScreen(link, { say, done: () => again() }), true); }
+  if (inviting) {
+    say('');
+    show(view, [heading('Invite a patient'), inviteForm({ kind: 'patient', label: 'Their name, as you know them', hint: 'Only you see it. The patient doesn’t.', say, done: (made) => again({ link: made }), cancel: () => again() })]);
+    return view.querySelector('input').focus();
+  }
+  const { patients, waiting } = await get('/api/patients');
+  if (location.hash.length > 1) return; // moved on to a patient meanwhile
   show(view, [
     heading('Patients'),
     element('p', { class: 'sub' }, 'Only you see the names you write here.'),
-    link && linkBox(link, say),
-    patients.length + waiting.length === 0 && !link && !inviting && element('p', { class: 'note' }, 'Nobody yet. Invite your first patient.'),
+    patients.length + waiting.length === 0 && element('p', { class: 'note' }, 'Nobody yet. Invite your first patient.'),
     patients.length + waiting.length > 0 && element('ul', { class: 'services' },
       ...patients.map((row) => element('li', { class: 'rule' }, element('span', { class: 'name' }, row.name, element('small', {}, state(row))),
         !row.stopped && linkTo('Open', `#${row.id}`, 'pill', { 'aria-label': `Open ${row.name}` }))),
       ...waiting.map((row) => waitingRow(row, { say, made: (made) => again({ link: made }), changed: (text) => again({ message: text }) }))),
-    inviting
-      ? inviteForm({ kind: 'patient', label: 'Their name, as you know them', hint: 'Only you see it. The patient doesn’t.', say, done: (made) => again({ link: made }), cancel: () => again() })
-      : element('div', { class: 'stack' }, button('Invite a patient', () => again({ inviting: true }), link ? 'cta light' : 'cta')),
+    element('div', { class: 'stack' }, button('Invite a patient', () => again({ inviting: true }))),
   ], focus);
-  if (inviting) view.querySelector('input').focus();
-  if (link) view.querySelector('h2').focus();
   say(message);
 }
 

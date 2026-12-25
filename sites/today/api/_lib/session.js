@@ -36,7 +36,8 @@ async function currentUser(sql, req, res) {
     await sql`update sessions set expires_at = now() + ${`${DAYS} days`}::interval where token_hash = ${hashToken(token)}`;
     addCookie(res, cookie(COOKIE, token, DAYS * 86400));
   }
-  return { id: row.id, clinicId: row.clinic_id, name: decrypt(row.name_enc), email: decrypt(row.email_enc), isAdmin: row.is_admin, isTherapist: row.is_therapist, onboarded: Boolean(row.onboarded_at) };
+  // The admin works here too: their own patients, never another therapist's.
+  return { id: row.id, clinicId: row.clinic_id, name: decrypt(row.name_enc), email: decrypt(row.email_enc), isAdmin: row.is_admin, isTherapist: row.is_therapist || row.is_admin, onboarded: Boolean(row.onboarded_at) };
 }
 
 async function endSession(sql, req, res) {

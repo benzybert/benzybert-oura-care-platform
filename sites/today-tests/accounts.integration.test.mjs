@@ -30,7 +30,7 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
   afterAll(() => world?.stop());
 
   it('makes the owner the admin, and nobody else', async () => {
-    expect((await owner.get('/api/me')).data).toMatchObject({ signedIn: true, admin: true, therapist: false, patient: false });
+    expect((await owner.get('/api/me')).data).toMatchObject({ signedIn: true, admin: true, therapist: true, patient: false }); // works here too
     expect((await dana.get('/api/me')).data).toMatchObject({ admin: false, therapist: true });
     expect((await pat.get('/api/me')).data).toMatchObject({ admin: false, therapist: false, patient: true, sharing: [{ name: 'Dana Therapist' }] });
     const imposter = world.browser({ ...OWNER, sub: 'g-other', email_verified: false });
@@ -143,11 +143,9 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     const doors = ['/api/patients', '/api/rules', '/api/settings', '/api/invites?action=therapists', '/api/invites?action=mine'];
     for (const door of doors) expect((await nobody.get(door)).status, door).toBe(401);
     for (const door of doors.slice(0, 4)) expect((await pat.get(door)).status, door).toBe(403);
-    expect((await owner.get('/api/patients')).status).toBe(403); // the admin has no way in
-    expect((await owner.get('/api/rules')).status).toBe(403);
     expect((await dana.get('/api/invites?action=therapists')).status).toBe(403);
     expect((await dana.post('/api/invites', { action: 'create', kind: 'therapist', name: 'Friend' })).status).toBe(403);
-    expect((await owner.post('/api/invites', { action: 'create', kind: 'patient', name: 'P' })).status).toBe(403);
+    expect((await pat.post('/api/invites', { action: 'create', kind: 'patient', name: 'P' })).status).toBe(403);
     expect((await dana.post('/api/settings', { action: 'save', settings: { on: true, quietFrom: 0, quietTo: 0, maxPerDay: 5 } })).status).toBe(403);
   });
 
@@ -198,19 +196,12 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     expect(actions).toEqual(expect.arrayContaining(['signed_in', 'invited_patient', 'agreed_to_share', 'stopped_sharing', 'therapist_joined', 'changed_message_settings']));
   });
 
-  it('lets the admin join as a therapist without a link, and only the admin', async () => {
-    const me = async (who) => (await who.get('/api/me')).data, danaId = (await world.sql`select actor_id from audit_log where action = 'invited_patient' limit 1`)[0].actor_id;
-    expect((await world.browser(QUINN).post('/api/invites', { action: 'join' })).status).toBe(401);
-    for (const who of [pat, dana]) expect((await who.post('/api/invites', { action: 'join' })).status).toBe(403);
-    expect(await me(pat)).toMatchObject({ therapist: false });
-    const before = await world.sql`select id, is_therapist from users where not is_admin order by id`;
-    for (let i = 0; i < 2; i += 1) expect((await owner.post('/api/invites', { action: 'join', id: danaId })).status).toBe(200); // twice is once
-    expect(await me(owner)).toMatchObject({ admin: true, therapist: true, patient: false });
-    expect(await world.sql`select id, is_therapist from users where not is_admin order by id`).toEqual(before);
-    expect(await world.sql`select l.id from audit_log l join users u on u.id = l.actor_id where l.action = 'therapist_joined' and u.is_admin`).toHaveLength(1);
-    expect((await owner.get('/api/patients')).data.patients).toEqual([]); // nobody agreed to share with them
+  it('gives the admin their own patients, never another therapist’s', async () => {
+    expect((await owner.get('/api/patients')).data.patients).toEqual([]);
     const link = (await dana.get('/api/patients')).data.patients.find((p) => !p.stopped);
+    expect((await dana.get(`/api/patients?action=open&id=${link.id}`)).status).toBe(200);
     expect((await owner.get(`/api/patients?action=open&id=${link.id}`)).status).toBe(404);
+    expect((await owner.post('/api/patients', { action: 'refresh', id: link.id })).status).toBe(404);
   });
 
   it('is a preview until it is set up', async () => {

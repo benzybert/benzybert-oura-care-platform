@@ -1,17 +1,17 @@
 /* A list of people and the personal links still waiting: the therapist's patients, and the admin's therapists. */
-import { button, element, linkTo } from './dom.mjs';
+import { button, element, heading, linkTo } from './dom.mjs';
 import { explain, post } from './server.mjs';
 
-/* A finished link, with the ways to pass it on. The person who made it sends it: the server sends nothing. */
-export function linkBox({ name, link, days }, say) {
+/* A finished link, alone on the screen, with the ways to pass it on. The person who made it sends it: the server sends nothing. */
+export function linkScreen({ name, link, days }, { say, done }) {
   const text = `I’m inviting you to today. Open this link to join: ${link}`;
-  return element('section', { class: 'box' },
-    element('h2', { tabindex: '-1' }, `Send this link to ${name}`),
+  return [heading(`Send this link to ${name}`), element('section', { class: 'box' },
     element('p', { class: 'link' }, link),
     element('div', { class: 'buttons' },
       button('Copy link', async () => { try { await navigator.clipboard.writeText(link); say('Link copied.'); } catch { say('Press and hold the link to copy it.'); } }, 'pill solid'),
       linkTo('Send on WhatsApp', `https://wa.me/?text=${encodeURIComponent(text)}`, 'pill', { target: '_blank', rel: 'noopener noreferrer' })),
-    element('p', { class: 'note', style: 'text-align: start' }, `It works once, for ${days} days. Send it only to ${name}: whoever opens it first can join.`));
+    element('p', { class: 'note', style: 'text-align: start' }, `It works once, for ${days} days. Send it only to ${name}: whoever opens it first can join.`)),
+  element('div', { class: 'stack' }, button('Done', done, 'cta light'))];
 }
 
 export function inviteForm({ kind, label, hint, done, cancel, say }) {

@@ -107,11 +107,4 @@ async function therapists(context) {
   return { joined: joined.map((row) => ({ id: row.id, name: decrypt(row.name_enc) })), waiting: waiting.map((row) => ({ id: row.id, name: decrypt(row.name_enc), expired: row.expired })) };
 }
 
-/* An admin who sees patients too. They could invite themselves; this skips the link. Only ever the person asking. */
-async function join(context) {
-  const user = await requireAdmin(context), { sql } = context;
-  const [joined] = await sql`update users set is_therapist = true where id = ${user.id} and not is_therapist returning id`;
-  if (joined) await audit(sql, user.id, 'therapist_joined');
-}
-
-module.exports = endpoint({ get: { mine, therapists }, post: { look, take, accept, create, renew, cancel, join } });
+module.exports = endpoint({ get: { mine, therapists }, post: { look, take, accept, create, renew, cancel } });
