@@ -1,4 +1,5 @@
 // A therapist's own patients. Every read goes through care_links: agreed, not stopped, and with this therapist.
+const { withBedTimes } = require('./_lib/agreement');
 const { decrypt } = require('./_lib/crypto');
 const { HttpError, endpoint, id } = require('./_lib/http');
 const { states, trySync } = require('./_lib/oura');
@@ -22,15 +23,17 @@ async function list(context) {
 
 /* The one place that hands out nights. The link is checked again every time, so stopping holds at once. */
 async function linkOf({ sql }, therapist, linkId) {
-  const [link] = await sql`select id, patient_id, name_enc from care_links where id = ${id(linkId)} and therapist_id = ${therapist.id} and stopped_at is null`;
+  const [link] = await sql`select id, patient_id, name_enc, agreement from care_links where id = ${id(linkId)} and therapist_id = ${therapist.id} and stopped_at is null`;
   if (!link) throw new HttpError(404, 'not_found');
   return link;
 }
 async function nightsOf(sql, link) {
+  const bedTimes = withBedTimes.includes(link.agreement); // only what this patient agreed to show this therapist
   const nights = await sql`
     select day::text, hrv, lowest_heart_rate as "lowestHeartRate", sleep_hours as "sleepHours", sleep_score as "sleepScore", readiness_score as "readinessScore"
+      ${bedTimes ? sql`, bed_time as "bedTime", wake_time as "wakeTime"` : sql``}
     from nights where user_id = ${link.patient_id} order by day desc limit 60`;
-  return { id: link.id, name: decrypt(link.name_enc), oura: (await states(sql, [link.patient_id])).get(link.patient_id), nights: nights.reverse() };
+  return { id: link.id, name: decrypt(link.name_enc), oura: (await states(sql, [link.patient_id])).get(link.patient_id), bedTimes, nights: nights.reverse() };
 }
 
 async function open(context) {

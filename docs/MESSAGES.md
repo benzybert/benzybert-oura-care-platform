@@ -23,7 +23,7 @@ Decided by the owner: therapists write the rules, inside the admin's limits; "ca
 Each part names an entry in a list in `sites/today/rules.mjs`. A new trigger, measure, channel or text is a new entry, and old rules keep working. That file has no page or network code, so the server can run the same file. Tests: `sites/today-tests/rules.test.mjs`.
 
 - **Broken or unknown means "do not send"**, for rules and for settings.
-- **"Their usual"** is the average give or take one standard deviation of the 28 days before that night, with at least 7 nights. A fixed number fits one person and not another: "HRV above 60" sends once in 30 nights for sample patient A and every night for sample patient B.
+- **"Their usual"** is the average give or take one standard deviation of the 28 days before that night, with at least 7 nights. Under 14 nights it is marked provisional. A fixed number fits one person and not another: "HRV above 60" sends once in 30 nights for sample patient A and every night for sample patient B.
 - Values are rounded before they are compared, so the number shown is the number used. The exact number is neither above nor below.
 - A missing night breaks "nights in a row".
 - Quiet hours hold a message until they end. The daily limit counts per person over all rules, in the order of the list.

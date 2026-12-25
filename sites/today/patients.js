@@ -2,8 +2,8 @@
 import { $, button, element, heading, isToday, nightDate, linkTo, show } from './dom.mjs';
 import { explain, get, post, signedIn } from './server.mjs';
 import { inviteForm, linkBox, waitingRow } from './people.mjs';
-import { MEASURES } from './rules.mjs';
-import { amount, nightsChart, reading, series } from './nights-chart.mjs';
+import { MEASURES, SETTLED_NIGHTS } from './rules.mjs';
+import { amount, figure, measureOf, nightsChart, reading, series } from './nights-chart.mjs';
 
 const view = $('view'), say = (text) => { $('status').textContent = text; };
 const latest = (last) => (isToday(last) ? 'Last night is in' : `Latest night: ${nightDate(last)}`);
@@ -34,22 +34,26 @@ async function list({ message = '', link = null, inviting = false, focus = true 
 }
 
 /* ---- one patient ---- */
-function card(nights, id) {
-  const measure = MEASURES[id], points = series(nights, id), last = points.at(-1);
+/* Bedtime and wake time come only when the patient agreed to a text that names them. */
+const shownMeasures = (bedTimes) => Object.keys(MEASURES).flatMap((id) => (bedTimes && id === 'sleepHours' ? ['bedTime', 'wakeTime', id] : [id]));
+function card(points, id) {
+  const measure = measureOf(id), last = points.at(-1);
   return element('section', { class: 'box' }, element('h2', {}, measure.label),
     element('div', { class: 'now' }, last.value !== null && element('strong', {}, amount(last.value, measure)), element('span', {}, reading(last, measure))),
     nightsChart(points, id));
 }
-function table(nights) {
-  const ids = Object.keys(MEASURES), byDay = Object.fromEntries(ids.map((id) => [id, series(nights, id)]));
-  const rows = byDay[ids[0]].map(({ day }, i) => element('tr', {}, element('th', { scope: 'row' }, nightDate(day, 'short')), ...ids.map((id) => element('td', {}, byDay[id][i].value === null ? 'none' : byDay[id][i].value.toFixed(MEASURES[id].digits))))).reverse();
+function table(byDay) {
+  const ids = Object.keys(byDay), cell = (value, measure) => (value === null ? 'none' : measure.clock ? figure(value, measure) : value.toFixed(measure.digits));
+  const rows = byDay[ids[0]].map(({ day }, i) => element('tr', {}, element('th', { scope: 'row' }, nightDate(day, 'short')), ...ids.map((id) => element('td', {}, cell(byDay[id][i].value, measureOf(id)))))).reverse();
   return element('details', { class: 'all-nights' }, element('summary', {}, 'All 30 nights in a table'),
     element('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': 'All 30 nights' }, element('table', {},
-      element('thead', {}, element('tr', {}, element('th', { scope: 'col' }, 'Night to'), ...ids.map((id) => element('th', { scope: 'col' }, `${MEASURES[id].label}${MEASURES[id].unit && MEASURES[id].unit !== 'hours' ? `, ${MEASURES[id].unit}` : ''}`)))),
+      element('thead', {}, element('tr', {}, element('th', { scope: 'col' }, 'Night to'), ...ids.map((id) => element('th', { scope: 'col' }, `${measureOf(id).label}${measureOf(id).unit && measureOf(id).unit !== 'hours' ? `, ${measureOf(id).unit}` : ''}`)))),
       element('tbody', {}, ...rows))));
 }
-function drawPatient({ name, oura, nights }, focus) {
+function drawPatient({ name, oura, nights, bedTimes }, focus) {
   const last = nights.at(-1)?.day;
+  const byDay = Object.fromEntries((last ? shownMeasures(bedTimes) : []).map((id) => [id, series(nights, id)]));
+  const early = Object.values(byDay).some((points) => points.some(({ usual }) => usual?.provisional));
   $('sheet').classList.toggle('wide', nights.length > 0);
   show(view, [
     heading(name),
@@ -58,8 +62,10 @@ function drawPatient({ name, oura, nights }, focus) {
     oura.state === 'none' && last && element('p', { class: 'warn' }, 'No new nights are arriving: Oura was disconnected.'),
     ...(nights.length ? [
       element('p', { class: 'key' }, element('i', { 'aria-hidden': 'true' }), 'Shaded: their usual, from 28 nights'),
-      element('div', { class: 'measures' }, ...Object.keys(MEASURES).map((id) => card(nights, id))),
-      table(nights),
+      early && element('p', { class: 'key' }, element('i', { class: 'provisional', 'aria-hidden': 'true' }), `Dashed: provisional, from fewer than ${SETTLED_NIGHTS} nights`),
+      element('div', { class: 'measures' }, ...Object.entries(byDay).map(([id, points]) => card(points, id))),
+      table(byDay),
+      !bedTimes && element('p', { class: 'note' }, 'Bedtime and wake time aren’t shown: they agreed to share before today included them. To ask them, send them a new invite.'),
       element('p', { class: 'note' }, 'Not live: a night arrives after the ring syncs. These numbers are not a diagnosis.'),
     ] : []),
   ], focus);

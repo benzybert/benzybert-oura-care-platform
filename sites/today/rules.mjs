@@ -14,6 +14,13 @@ export const MEASURES = {
   readinessScore: { label: 'Readiness score', subject: 'Readiness score', unit: '', digits: 0, min: 0, max: 100, start: 70 },
 };
 
+/* Clock times on the patient's page, not in message rules. Minutes from midnight at the start of the day the night
+   ended on, so 23:30 the evening before is -30 and averages work across midnight. */
+export const TIMES = {
+  bedTime: { label: 'Bedtime', clock: true, digits: 0, min: -1440, max: 1440 },
+  wakeTime: { label: 'Wake time', clock: true, digits: 0, min: -1440, max: 2880 },
+};
+
 export const COMPARISONS = {
   above: { label: 'is above', word: 'above', direction: 1, usual: false },
   below: { label: 'is below', word: 'below', direction: -1, usual: false },
@@ -32,6 +39,8 @@ export const MESSAGES = {
 export const MAX_CONDITIONS = 3, MAX_NIGHTS = 7, MAX_PER_DAY = 5;
 /* "Their usual": the average give or take one standard deviation of the 28 days before that night. */
 export const USUAL_DAYS = 28, MIN_USUAL_NIGHTS = 7;
+/* Under this many nights the usual is still settling, so it is shown as provisional. */
+export const SETTLED_NIGHTS = 14;
 
 const known = (list, key) => typeof key === 'string' && Object.hasOwn(list, key);
 const round = (value, digits) => Number(value.toFixed(digits));
@@ -83,9 +92,9 @@ export function describeCondition({ measure, comparison, value, nights }) {
   return `${m.subject} ${c.label}${c.usual ? '' : ` ${withUnit(value, m)}`}${nights > 1 ? `, ${nights} nights in a row` : ''}`;
 }
 
-/* Their usual range before `day`, or null with too few nights. */
+/* Their usual range before `day` and how many nights it rests on, or null with too few nights. */
 export function usualRange(byDay, day, measureId) {
-  const { digits } = MEASURES[measureId], values = [];
+  const { digits } = MEASURES[measureId] ?? TIMES[measureId], values = [];
   for (let back = 1; back <= USUAL_DAYS; back += 1) {
     const value = byDay.get(addDays(day, -back))?.[measureId];
     if (isNumber(value)) values.push(value);
@@ -93,7 +102,7 @@ export function usualRange(byDay, day, measureId) {
   if (values.length < MIN_USUAL_NIGHTS) return null;
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
   const sd = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (values.length - 1));
-  return { lo: round(mean - sd, digits), hi: round(mean + sd, digits) };
+  return { lo: round(mean - sd, digits), hi: round(mean + sd, digits), nights: values.length, provisional: values.length < SETTLED_NIGHTS };
 }
 
 function checkCondition(condition, byDay, day) {
@@ -113,7 +122,7 @@ function checkCondition(condition, byDay, day) {
   if (condition.nights === 1) {
     const [night] = checked;
     if (night.missing) return { met, text: `${measure.subject} is missing for this night.` };
-    const detail = night.range ? ` (${night.range.lo} to ${night.range.hi})` : '';
+    const detail = night.range ? ` (${night.range.lo} to ${night.range.hi}${night.range.provisional ? `, provisional: from ${night.range.nights} nights` : ''})` : '';
     return { met, text: `${measure.subject} was ${withUnit(night.value, measure)}, ${met ? '' : 'not '}${comparison.word} ${target}${detail}.` };
   }
   const missing = checked.filter((night) => night.missing).length;

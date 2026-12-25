@@ -8,7 +8,7 @@ const person = (id, name) => ({ sub: `g-${id}`, email: `${id}@example.com`, name
 const nights = (n) => {
   const days = Array.from({ length: n }, (_, i) => addDays(today, i - n + 1));
   return {
-    sleep: days.map((day, i) => ({ day, type: 'long_sleep', average_hrv: 40 + i, lowest_heart_rate: 55, total_sleep_duration: 7.5 * 3600 })),
+    sleep: days.map((day, i) => ({ day, type: 'long_sleep', average_hrv: 40 + i, lowest_heart_rate: 55, total_sleep_duration: 7.5 * 3600, bedtime_start: `${addDays(day, -1)}T23:30:00.000+02:00`, bedtime_end: `${day}T07:15:00.000+02:00` })),
     daily_sleep: days.map((day) => ({ day, score: 80 })), daily_readiness: days.map((day) => ({ day, score: 75 })),
   };
 };
@@ -51,7 +51,7 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     expect((await pat.get('/api/me')).data.oura).toEqual({ state: 'connected', lastNight: today });
     const { data } = await open(dana);
     expect(data.nights).toHaveLength(60);
-    expect(data.nights.at(-1)).toEqual({ day: today, hrv: 99, lowestHeartRate: 55, sleepHours: 7.5, sleepScore: 80, readinessScore: 75 });
+    expect(data.nights.at(-1)).toEqual({ day: today, hrv: 99, lowestHeartRate: 55, sleepHours: 7.5, sleepScore: 80, readinessScore: 75, bedTime: -30, wakeTime: 435 });
     expect((await dana.get('/api/patients')).data.patients[0].oura).toEqual({ state: 'connected', lastNight: today });
   });
 
@@ -101,6 +101,32 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     await again();
     expect((await pat.post('/api/oura', { action: 'refresh' })).data).toEqual({ changed: false });
     expect(world.oura.asked).toEqual([]);
+  });
+
+  it('neither keeps nor shows bed times under an agreement that didn’t name them, until they agree again', async () => {
+    await world.sql`update care_links set agreement = '2026-12-25' where id = ${link}`;
+    await connect(pat);
+    const before = (await open(dana)).data;
+    expect(before.bedTimes).toBe(false);
+    expect(before.nights.at(-1)).toEqual({ day: today, hrv: 99, lowestHeartRate: 55, sleepHours: 7.5, sleepScore: 80, readinessScore: 75 });
+    expect(await world.sql`select 1 from nights where bed_time is not null or wake_time is not null`).toHaveLength(0);
+
+    const agree = async (therapist) => {
+      const { data: made } = await therapist.post('/api/invites', { action: 'create', kind: 'patient', name: 'Pat' });
+      await pat.post('/api/invites', { action: 'take', token: world.tokenIn(made.link) });
+      const { data } = await pat.get('/api/invites?action=mine');
+      expect(data.agreement.sees.join(' ')).toContain('went to bed');
+      expect((await pat.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.version })).status).toBe(200);
+      await pat.post('/api/oura', { action: 'refresh' });
+    };
+    await agree(ron); // agreeing with one therapist changes nothing for the other
+    expect((await open(ron, await linkId(ron))).data.nights[0]).toMatchObject({ bedTime: -30, wakeTime: 435 });
+    expect((await open(dana)).data.nights[0]).not.toHaveProperty('bedTime');
+    await agree(dana);
+    const after = (await open(dana)).data; // the same link, and the nights already here are filled in
+    expect(after.bedTimes).toBe(true);
+    expect(after.nights).toHaveLength(60);
+    expect(after.nights.every((night) => night.bedTime === -30 && night.wakeTime === 435)).toBe(true);
   });
 
   it('asks at most every 15 minutes, and later only for the last days', async () => {
@@ -227,6 +253,14 @@ describe('reading Oura’s answer', () => {
     const { nightsFrom } = createRequire(import.meta.url)('../today/api/_lib/oura.js');
     const day = '2026-12-20', long = (hours, hrv) => ({ day, type: 'long_sleep', total_sleep_duration: hours * 3600, average_hrv: hrv, lowest_heart_rate: 50 });
     expect(nightsFrom({ sleep: [long(3, 30), long(6.256, 44), { ...long(9, 99), type: 'late_nap' }, null, { day: 5 }], dailySleep: [{ day, score: 81 }, { day: 'x', score: 1 }], dailyReadiness: [{ day: '2026-12-21', score: null }] }))
-      .toEqual([{ day, hrv: 44, lowest_heart_rate: 50, sleep_hours: 6.26, sleep_score: 81, readiness_score: null }]);
+      .toEqual([{ day, hrv: 44, lowest_heart_rate: 50, sleep_hours: 6.26, sleep_score: 81, readiness_score: null, bed_time: null, wake_time: null }]);
+  });
+  it('reads bed times on the clock where the person slept, on either side of midnight', async () => {
+    const { createRequire } = await import('node:module');
+    const { nightsFrom } = createRequire(import.meta.url)('../today/api/_lib/oura.js');
+    const times = (bedtime_start, bedtime_end) => { const [{ bed_time: bed, wake_time: wake }] = nightsFrom({ sleep: [{ day: '2026-12-20', type: 'long_sleep', total_sleep_duration: 25200, bedtime_start, bedtime_end }], dailySleep: [], dailyReadiness: [] }); return [bed, wake]; };
+    expect(times('2026-12-19T23:30:00.000+02:00', '2026-12-20T07:05:30.000+02:00')).toEqual([-30, 425]);
+    expect(times('2026-12-20T00:00:00-05:00', '2026-12-20T08:00:00-05:00')).toEqual([0, 480]);
+    expect(times('2026-12-01T23:30:00+02:00', 'soon')).toEqual([null, null]);
   });
 });

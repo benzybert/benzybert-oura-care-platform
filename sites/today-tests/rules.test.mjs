@@ -35,9 +35,16 @@ describe("the person's own usual", () => {
   const flat = [40, 44, 40, 44, 40, 44, 40];
   it("is the average give or take one standard deviation, without the night itself", () => {
     const nights = nightsOf([...flat, 200]);
-    expect(usualRange(new Map(nights.map((n) => [n.day, n])), DAY, "hrv")).toEqual({ lo: 40, hi: 44 });
+    expect(usualRange(new Map(nights.map((n) => [n.day, n])), DAY, "hrv")).toMatchObject({ lo: 40, hi: 44, provisional: true });
     expect(last(above, nights).sends).toBe(true);
     expect(last(above, nightsOf([...flat, 44])).sends).toBe(false);
+  });
+  it("is provisional until it rests on 14 nights", () => {
+    const usual = (n) => usualRange(new Map(nightsOf([...Array(n).fill(40), 40]).map((night) => [night.day, night])), DAY, "hrv");
+    expect(usual(6)).toBeNull();
+    expect(usual(13)).toMatchObject({ nights: 13, provisional: true });
+    expect(usual(14)).toMatchObject({ nights: 14, provisional: false });
+    expect(last(above, nightsOf([...flat, 200])).reasons[0].text).toBe("HRV was 200 ms, above their usual (40 to 44, provisional: from 7 nights).");
   });
   it("needs 7 earlier nights", () => {
     const result = last(above, nightsOf([...flat.slice(1), 200]));
