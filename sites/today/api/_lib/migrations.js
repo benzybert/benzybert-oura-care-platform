@@ -103,4 +103,9 @@ module.exports = {
       primary key (user_id, day)
     );
   `,
+  // Clock times where the person slept, in minutes from midnight at the start of "day": 23:30 the evening before is -30.
+  // Kept only for people whose agreement names them (agreement.js).
+  '003-bed-times': `
+    alter table nights add column bed_time smallint, add column wake_time smallint;
+  `,
 };

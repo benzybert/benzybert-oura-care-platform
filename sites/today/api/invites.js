@@ -18,7 +18,7 @@ const tokenOf = (body) => { if (typeof body.token !== 'string' || !body.token) t
 /* What the invited person sees. Never the name the therapist typed. */
 async function shown(sql, invite) {
   const [by] = await sql`select name_enc from users where id = ${invite.invited_by}`;
-  return { id: invite.id, kind: invite.kind, from: decrypt(by.name_enc), ...(invite.kind === 'patient' ? { agreement } : {}) };
+  return { id: invite.id, kind: invite.kind, from: decrypt(by.name_enc), ...(invite.kind === 'patient' ? { agreement: { version: agreement.version, sees: agreement.sees, limits: agreement.limits } } : {}) };
 }
 
 /* Before signing in: whoever holds the link sees who sent it and what it asks for. */
@@ -57,6 +57,8 @@ async function accept(context) {
         insert into care_links (therapist_id, patient_id, name_enc, agreement) values (${invite.invited_by}, ${user.id}, ${invite.name_enc}, ${agreement.version})
         on conflict (therapist_id, patient_id) where stopped_at is null do update set name_enc = excluded.name_enc, agreement = excluded.agreement, agreed_at = now()
         returning id`;
+      // The text may name more than the one before it, so the last 60 nights are read again.
+      await tx`update oura_connections set synced_at = null, tried_at = null where user_id = ${user.id}`;
       await audit(tx, user.id, 'agreed_to_share', link.id);
     }
     await tx`update invites set used_at = now() where id = ${invite.id}`;

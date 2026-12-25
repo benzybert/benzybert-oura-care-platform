@@ -1,5 +1,6 @@
 // Oura on the server: connecting, keeping the connection alive, and bringing in nights. Follows the old
 // platform's src/lib/oura (token.ts, map.ts), which is where the lessons in the comments come from.
+const { withBedTimes } = require('./agreement');
 const config = require('./config');
 const { decrypt, encrypt } = require('./crypto');
 const refused = require('./refused');
@@ -71,10 +72,16 @@ async function collection(name, token, start, end) {
 }
 
 const number = (value) => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null);
+/* Oura's local time, "2026-12-24T23:30:00.000+02:00", as minutes from midnight at the start of `day`: -30. */
+function minutesFrom(day, text) {
+  const [, date, hour, minute] = /^(\d{4}-\d\d-\d\d)T(\d\d):(\d\d)/.exec(typeof text === 'string' ? text : '') ?? [];
+  const minutes = date ? (Date.parse(date) - Date.parse(day)) / 60000 + hour * 60 + Number(minute) : Number.NaN;
+  return minutes >= -1440 && minutes < 2880 ? minutes : null;
+}
 /* One row per day. The night is the longest "long_sleep" of that day: naps are left out. */
 function nightsFrom({ sleep, dailySleep, dailyReadiness }) {
   const days = new Map();
-  const at = (day) => { if (!days.has(day)) days.set(day, { day, hrv: null, lowest_heart_rate: null, sleep_hours: null, sleep_score: null, readiness_score: null }); return days.get(day); };
+  const at = (day) => { if (!days.has(day)) days.set(day, { day, hrv: null, lowest_heart_rate: null, sleep_hours: null, sleep_score: null, readiness_score: null, bed_time: null, wake_time: null }); return days.get(day); };
   const valid = (row) => row && typeof row.day === 'string' && /^\d{4}-\d\d-\d\d$/.test(row.day);
   const longest = new Map();
   for (const period of sleep.filter(valid)) {
@@ -82,7 +89,8 @@ function nightsFrom({ sleep, dailySleep, dailyReadiness }) {
   }
   for (const [day, period] of longest) {
     const seconds = number(period.total_sleep_duration);
-    Object.assign(at(day), { hrv: number(period.average_hrv), lowest_heart_rate: number(period.lowest_heart_rate), sleep_hours: seconds && Math.round(seconds / 36) / 100 });
+    Object.assign(at(day), { hrv: number(period.average_hrv), lowest_heart_rate: number(period.lowest_heart_rate), sleep_hours: seconds && Math.round(seconds / 36) / 100,
+      bed_time: minutesFrom(day, period.bedtime_start), wake_time: minutesFrom(day, period.bedtime_end) });
   }
   for (const row of dailySleep.filter(valid)) at(row.day).sleep_score = number(row.score);
   for (const row of dailyReadiness.filter(valid)) at(row.day).readiness_score = number(row.score);
@@ -110,14 +118,16 @@ async function sync(sql, userId) {
     if (!token) return false;
     data = await fetchAll(token);
   }
-  const rows = nightsFrom({ sleep: data[0], dailySleep: data[1], dailyReadiness: data[2] }).map((night) => ({ user_id: userId, ...night }));
+  const [{ allowed }] = await sql`select exists (select 1 from care_links where patient_id = ${userId} and stopped_at is null and agreement in ${sql(withBedTimes)}) as allowed`;
+  const rows = nightsFrom({ sleep: data[0], dailySleep: data[1], dailyReadiness: data[2] }).map((night) => ({ user_id: userId, ...night, ...(allowed ? {} : { bed_time: null, wake_time: null }) }));
   await sql.begin(async (tx) => {
     if (rows.length) {
       await tx`
-        insert into nights ${tx(rows, 'user_id', 'day', 'hrv', 'lowest_heart_rate', 'sleep_hours', 'sleep_score', 'readiness_score')}
+        insert into nights ${tx(rows, 'user_id', 'day', 'hrv', 'lowest_heart_rate', 'sleep_hours', 'sleep_score', 'readiness_score', 'bed_time', 'wake_time')}
         on conflict (user_id, day) do update set hrv = coalesce(excluded.hrv, nights.hrv), lowest_heart_rate = coalesce(excluded.lowest_heart_rate, nights.lowest_heart_rate),
           sleep_hours = coalesce(excluded.sleep_hours, nights.sleep_hours), sleep_score = coalesce(excluded.sleep_score, nights.sleep_score),
-          readiness_score = coalesce(excluded.readiness_score, nights.readiness_score), updated_at = now()`;
+          readiness_score = coalesce(excluded.readiness_score, nights.readiness_score),
+          bed_time = coalesce(excluded.bed_time, nights.bed_time), wake_time = coalesce(excluded.wake_time, nights.wake_time), updated_at = now()`;
     }
     await tx`update oura_connections set synced_at = now() where user_id = ${userId}`;
   });

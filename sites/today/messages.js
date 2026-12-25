@@ -189,7 +189,7 @@ function testResult(draft, index) {
   const after = real ? `After the night to ${nightDate(day)}` : 'After last night';
   const verdict = result.sends ? `${after}, it would send.` : result.stopped ? 'It would not send: Messages is stopped by the admin.' : result.matched ? 'It would not send: the daily limit is reached.' : `${after}, it would not send.`;
   return [
-    element('p', { class: 'note', style: 'text-align: start' }, `${range ? `Usual ${subject === 'HRV' ? subject : subject.toLowerCase()}: ${range.lo} to ${range.hi}${unit ? ` ${unit}` : ''}. ` : ''}${real ? `Times assume the night arrives at ${clock(arrivedAt)}.` : `Last night’s data arrived at ${clock(arrivedAt)}.`}`),
+    element('p', { class: 'note', style: 'text-align: start' }, `${range ? `Usual ${subject === 'HRV' ? subject : subject.toLowerCase()}: ${range.lo} to ${range.hi}${unit ? ` ${unit}` : ''}${range.provisional ? ` (provisional, from ${range.nights} nights)` : ''}. ` : ''}${real ? `Times assume the night arrives at ${clock(arrivedAt)}.` : `Last night’s data arrived at ${clock(arrivedAt)}.`}`),
     element('p', { class: 'verdict', role: 'status' }, verdict),
     element('ul', { class: 'reasons' }, ...result.reasons.map((reason) => element('li', { class: reason.met ? 'met' : undefined },
       element('span', { class: 'mark', 'aria-hidden': 'true' }), element('span', {}, element('span', { class: 'visually-hidden' }, reason.met ? 'True: ' : 'Not true: '), reason.text)))),
