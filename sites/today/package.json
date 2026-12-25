@@ -1,0 +1,8 @@
+{
+  "name": "today",
+  "private": true,
+  "description": "The new system. Plain pages plus the functions in api/.",
+  "dependencies": {
+    "postgres": "3.4.9"
+  }
+}

@@ -1,11 +1,13 @@
+import { OFF, get, logOut, post } from './server.mjs';
+
 (() => {
-  const auth = window.todayAuth, $ = (id) => document.getElementById(id);
+  const $ = (id) => document.getElementById(id);
   const { ouraClientId, whatsappNumber } = window.TODAY_CONFIG || {};
   const steps = [...document.querySelectorAll('.step')];
   const screens = steps.length - 1; // the last one is "done"
   const back = $('back'), progress = $('progress'), status = $('status');
   const OURA = 'today_oura', OURA_STATE = 'today_oura_state', REQUESTED = 'today_requested';
-  let index = 0, preview = true;
+  let index = 0, preview = true, me = OFF;
 
   const say = (text, error) => { status.textContent = text; status.className = error ? 'note error' : 'note'; status.hidden = !text; };
   const stored = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
@@ -88,7 +90,8 @@
   }
 
   function finished() {
-    $('done-sub').textContent = preview ? 'That’s the whole flow. No account was created.' : 'Only you can see this for now.';
+    $('done-sub').textContent = preview ? 'That’s the whole flow. No account was created.' : me.sharing.length ? `${me.sharing.map((link) => link.name).join(' and ')} can see your nights. You can stop at any time.` : 'Nobody sees your nights.';
+    if (!preview) { $('done-next').textContent = 'Go to today'; $('done-next').href = '/home'; }
     $('logout').hidden = preview;
     show(screens, true);
   }
@@ -104,7 +107,7 @@
     const button = form.querySelector('[type="submit"]');
     button.disabled = true;
     try {
-      await auth.saveProfile({});
+      await post('/api/me', { action: 'onboarded' });
       finished();
     } catch {
       button.disabled = false;
@@ -113,22 +116,15 @@
   }));
 
   back.addEventListener('click', () => (index ? show(index - 1, true) : location.assign('/login')));
-  $('logout').addEventListener('click', async () => { await auth.signOut(); location.assign('/'); });
+  $('logout').addEventListener('click', async () => { await logOut().catch(() => say('That didn’t work. Please try again.', true)); });
 
   (async () => {
     const oura = ouraReturn();
     mark();
-    const params = new URLSearchParams(location.search), code = params.get('code');
-    if (params.has('error') || location.hash.includes('error=')) return location.replace('/login?failed');
-    let s = null;
-    if (code) {
-      history.replaceState(null, '', '/onboarding');
-      s = await auth.finish(code);
-      if (!s) return location.replace('/login?failed');
-    } else s = await auth.session();
-    if (!s && auth.configured && !params.has('preview')) return location.replace('/login');
-    preview = !s;
-    if (s && !oura && await auth.profile(s)) return finished();
+    me = await get('/api/me');
+    if (me.configured && !me.signedIn && !new URLSearchParams(location.search).has('preview')) return location.replace('/login');
+    if (me.signedIn && me.onboarded && !oura) return location.replace('/home');
+    preview = !me.signedIn;
     show(0);
     if (oura === 'failed') say('Oura didn’t connect. Please try again.', true);
   })().catch(() => say('Something went wrong. Reload the page to try again.', true));

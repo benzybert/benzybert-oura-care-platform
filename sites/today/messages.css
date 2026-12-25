@@ -1,20 +1,10 @@
-/* /messages: the admin's settings and the therapist's rules. On top of tokens.css, base.css and app.css. */
-.portal { gap: var(--space-sm); }
+/* /messages only: the two portals, the rule builder and its test. On top of tokens.css, base.css and app.css. */
 .portal.wide { width: min(100%, 60rem); }
 .portals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2xs); padding: var(--space-2xs); border-radius: var(--radius-pill); background: var(--app-track); }
 .portal.wide .portals { width: min(100%, 23.5rem); align-self: center; }
 .portals button { min-height: 44px; border: 0; border-radius: var(--radius-pill); background: transparent; color: inherit; font-weight: 700; cursor: pointer; }
 .portals button[aria-current] { background: var(--app-sheet); }
-.view { flex: 1; display: flex; flex-direction: column; gap: var(--space-md); }
-.view h1 { margin-block-start: var(--space-sm); }
-.view h2 { font-family: var(--font-body); font-size: var(--text-md); font-weight: 700; }
-.view .sub { margin-block-start: calc(-1 * var(--space-xs)); }
 
-.box { display: grid; gap: var(--space-sm); margin: 0; padding: var(--space-md); border: var(--rule-hair) solid var(--app-edge); border-radius: 1.5rem; background: var(--app-sheet); min-inline-size: 0; }
-.box:disabled { opacity: 0.45; }
-.row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-sm); min-height: 44px; }
-.row > .name { flex: 1 1 9rem; }
-.warn { padding: var(--space-sm) var(--space-md); border-radius: 1.25rem; background: oklch(94% 0.045 72); }
 
 /* the switch */
 .switch { flex: none; position: relative; width: 60px; height: 36px; margin: 0; appearance: none; border-radius: var(--radius-pill); background: var(--app-field-rule); cursor: pointer; transition: background var(--dur-short) var(--ease-out); }
@@ -22,21 +12,12 @@
 .switch:checked { background: var(--color-success); }
 .switch:checked::after { transform: translateX(24px); }
 
-/* rules */
-.rule { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--app-edge); border-radius: 1.5rem; background: var(--app-sheet); }
-
 /* the builder reads like a sentence */
 .builder { display: grid; gap: var(--space-md); align-items: start; }
 .builder > * { min-width: 0; }
-.part { display: grid; gap: var(--space-sm); }
 .sentence { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); }
-.control { min-height: 44px; max-width: 100%; padding-inline: var(--space-sm); border: var(--rule-hair) solid var(--app-field-rule); border-radius: 0.875rem; background: var(--app-sheet); color: inherit; font-weight: 700; }
 input[type=number].control { width: 5.5rem; }
-.control:hover { border-color: var(--app-action); }
-.control[aria-invalid=true] { border-color: var(--color-error); }
 .and { font-weight: 700; color: var(--color-muted); }
-.view .textlink { justify-self: start; align-self: center; padding-inline: 0; }
-.view .stack .textlink { justify-self: center; }
 .checks { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .check { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; padding-inline: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--app-field-rule); border-radius: var(--radius-pill); font-weight: 700; cursor: pointer; }
 .check input { width: 20px; height: 20px; margin: 0; accent-color: var(--app-action); }

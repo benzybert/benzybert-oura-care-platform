@@ -1,20 +1,21 @@
-/* /messages, a preview of two portals over one feature: the admin switches Messages on and sets the
-   limits, the therapist writes the rules. Everything lives in this tab's memory: no storage, no network. */
+/* /messages, two portals over one feature: the admin switches Messages on and sets the limits, the therapist
+   writes the rules. Signed in, both are saved. Otherwise it is a preview that lives in this tab's memory. */
+import { $, element, heading } from './dom.mjs';
+import { explain, get, post } from './server.mjs';
 import {
   COMPARISONS, MAX_CONDITIONS, MAX_NIGHTS, MAX_PER_DAY, MEASURES, RECIPIENTS, TRIGGERS,
   describeCondition, ruleProblems, runRules, settingsProblems, usualRange,
 } from './rules.mjs';
 import { samplePatients } from './sample-patients.mjs';
 
-const $ = (id) => document.getElementById(id);
 const view = $('view'), status = $('status'), sheet = $('sheet');
 
-const settings = { on: true, quietFrom: 21 * 60, quietTo: 8 * 60, maxPerDay: 1 };
+const settings = { on: true, quietFrom: 21 * 60, quietTo: 8 * 60, maxPerDay: 1 }; // the preview's
 const newCondition = (measure = 'hrv') => ({ measure, comparison: 'above', value: MEASURES[measure].start, nights: 1 });
 const newRule = () => ({ trigger: 'new_night', conditions: [newCondition()], recipients: ['patient', 'therapist'], channel: 'whatsapp', message: 'new_update' });
-const rules = [newRule()];
+let rules = [{ id: null, rule: newRule() }]; // the preview's
 const patients = samplePatients(new Date().toISOString().slice(0, 10));
-let portal = 'therapist', patientId = patients[0].id;
+let preview = true, portal = 'therapist', patientId = patients[0].id;
 let editing = null; // { index (rules.length for a new one), draft }
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -23,18 +24,6 @@ const minutes = (text) => { const m = /^(\d\d):(\d\d)/.exec(text); return m ? m[
 const people = (list) => list.map((r) => RECIPIENTS[r].label.toLowerCase()).join(' and ');
 const say = (text) => { status.textContent = text; };
 
-/* element(tag, { attributes, onclick… }, …children): text is always text, never HTML */
-function element(tag, props = {}, ...children) {
-  const node = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else if (key === 'checked' || key === 'disabled' || key === 'value') node[key] = value;
-    else if (value !== undefined && value !== false) node.setAttribute(key, value === true ? '' : value);
-  }
-  node.append(...children.filter((child) => child !== null && child !== undefined && child !== false));
-  return node;
-}
-
 const choice = (label, key, options, value, onchange) => {
   const select = element('select', { class: 'control', 'aria-label': label, 'data-key': key, onchange: (event) => onchange(event.target.value) },
     ...options.map(([id, text]) => element('option', { value: id }, text)));
@@ -42,13 +31,20 @@ const choice = (label, key, options, value, onchange) => {
   return select;
 };
 const upTo = (n) => Array.from({ length: n }, (_, i) => [String(i + 1), String(i + 1)]);
-const heading = (text) => element('h1', { tabindex: '-1' }, text);
 
 /* ---- Admin ---- */
+let saving = Promise.resolve(), timer;
+function saveSettings(text = 'Saved.') {
+  if (preview || settingsProblems(settings).length) return;
+  const copy = { ...settings };
+  saving = saving.then(() => post('/api/settings', { action: 'save', settings: copy })).then(() => say(text), (error) => say(`Not saved. ${explain(error)}`));
+}
+const soon = () => { clearTimeout(timer); timer = setTimeout(saveSettings, 600); }; // while a time is being typed
+
 function adminView() {
   const problems = element('p', { class: 'note error', role: 'alert' });
   const check = () => { problems.textContent = settingsProblems(settings).join(' ') + (settingsProblems(settings).length ? ' Nothing sends until then.' : ''); };
-  const time = (key, label) => element('input', { class: 'control', type: 'time', 'aria-label': label, value: clock(settings[key]), oninput: (event) => { settings[key] = minutes(event.target.value); check(); } });
+  const time = (key, label) => element('input', { class: 'control', type: 'time', 'aria-label': label, value: clock(settings[key]), oninput: (event) => { settings[key] = minutes(event.target.value); check(); soon(); } });
   const limits = element('fieldset', { class: 'box', disabled: !settings.on },
     element('legend', { class: 'visually-hidden' }, 'Limits'),
     element('div', { class: 'row' },
@@ -56,14 +52,14 @@ function adminView() {
       element('span', { class: 'sentence' }, time('quietFrom', 'Quiet hours start'), 'to', time('quietTo', 'Quiet hours end'))),
     element('div', { class: 'row' },
       element('span', { class: 'name' }, 'Most messages a day', element('small', {}, 'For each person, from all rules.')),
-      choice('Most messages a day', 'max', upTo(MAX_PER_DAY), settings.maxPerDay, (value) => { settings.maxPerDay = Number(value); check(); })));
+      choice('Most messages a day', 'max', upTo(MAX_PER_DAY), settings.maxPerDay, (value) => { settings.maxPerDay = Number(value); check(); saveSettings(); })));
   check();
   return [
     heading('Messages'),
     element('p', { class: 'sub' }, 'For the whole clinic'),
     element('div', { class: 'box' }, element('label', { class: 'row' },
       element('span', { class: 'name' }, 'WhatsApp messages', element('small', {}, 'Off keeps the rules and stops sending.')),
-      element('input', { class: 'switch', type: 'checkbox', role: 'switch', checked: settings.on, onchange: (event) => { settings.on = event.target.checked; limits.disabled = !settings.on; say(settings.on ? 'Messages is on.' : 'Messages is off. No rule sends.'); } }))),
+      element('input', { class: 'switch', type: 'checkbox', role: 'switch', checked: settings.on, onchange: (event) => { settings.on = event.target.checked; limits.disabled = !settings.on; const text = settings.on ? 'Messages is on.' : 'Messages is off. No rule sends.'; if (preview) say(text); else saveSettings(text); } }))),
     limits, problems,
   ];
 }
@@ -82,7 +78,7 @@ function listView() {
     element('p', { class: 'sub' }, 'Who gets a WhatsApp, and when.'),
     warning(),
     rules.length
-      ? element('ul', { class: 'services' }, ...rules.map((rule, index) => {
+      ? element('ul', { class: 'services' }, ...rules.map(({ rule }, index) => {
         const text = rule.conditions.map(describeCondition).join(' and ');
         return element('li', { class: 'rule' },
           element('span', { class: 'name' }, text, element('small', {}, `To ${people(rule.recipients)}`)),
@@ -95,7 +91,7 @@ function listView() {
 
 /* ---- Therapist: the builder ---- */
 function edit(index) {
-  editing = { index, draft: structuredClone(rules[index] ?? newRule()) };
+  editing = { index, draft: structuredClone(rules[index]?.rule ?? newRule()) };
   say('');
   render(true);
 }
@@ -119,7 +115,14 @@ function conditionRow(condition, index, changed, redraw) {
 function editorView() {
   const { draft, index } = editing, isNew = index === rules.length;
   const conditionsBox = element('div', { class: 'part' }), result = element('div', { class: 'part' });
-  const save = element('button', { class: 'cta', type: 'button', onclick: () => { rules[index] = draft; leave(isNew ? 'Rule added to this preview.' : 'Rule changed in this preview.'); } }, isNew ? 'Add rule' : 'Done');
+  const save = element('button', { class: 'cta', type: 'button', onclick: async () => {
+    save.disabled = true;
+    try {
+      const id = preview ? null : (await post('/api/rules', { action: 'save', id: rules[index]?.id, rule: draft })).id;
+      rules[index] = { id, rule: draft };
+      leave(isNew ? `Rule added${preview ? ' to this preview' : ''}.` : `Rule changed${preview ? ' in this preview' : ''}.`);
+    } catch (error) { save.disabled = false; say(`Not saved. ${explain(error)}`); }
+  } }, isNew ? 'Add rule' : preview ? 'Done' : 'Save');
   const changed = () => { save.disabled = ruleProblems(draft).length > 0; result.replaceChildren(...testResult(draft, index)); };
   const redraw = (focusKey) => {
     conditionsBox.replaceChildren(...draft.conditions.map((condition, i) => conditionRow(condition, i, changed, redraw)),
@@ -146,7 +149,14 @@ function editorView() {
         result)),
     element('div', { class: 'stack' }, save,
       element('button', { class: 'textlink', type: 'button', onclick: () => leave('') }, 'Cancel'),
-      !isNew && element('button', { class: 'textlink', type: 'button', onclick: () => { rules.splice(index, 1); leave('Rule deleted from this preview.'); } }, 'Delete rule')),
+      !isNew && element('button', { class: 'textlink', type: 'button', onclick: async (event) => {
+        event.currentTarget.disabled = true;
+        try {
+          if (!preview) await post('/api/rules', { action: 'remove', id: rules[index].id });
+          rules.splice(index, 1);
+          leave(`Rule deleted${preview ? ' from this preview' : ''}.`);
+        } catch (error) { event.target.disabled = false; say(`Not deleted. ${explain(error)}`); }
+      } }, 'Delete rule')),
   ];
 }
 
@@ -155,7 +165,7 @@ function testResult(draft, index) {
   const problems = ruleProblems(draft);
   if (problems.length) return [element('p', { class: 'verdict', role: 'status' }, 'Not ready to test.'), ...[...new Set(problems)].map((text) => element('p', {}, text))];
   const { nights } = patients.find((p) => p.id === patientId);
-  const all = [...rules]; all[index] = draft;
+  const all = rules.map(({ rule }) => rule); all[index] = draft;
   const run = runRules({ rules: all, settings, nights }).map((night) => ({ ...night, result: night.results[index] }));
   const { result, day, arrivedAt } = run.at(-1), times = run.filter((night) => night.result.sends).length;
   const range = usualRange(new Map(nights.map((night) => [night.day, night])), day, draft.conditions[0].measure);
@@ -183,4 +193,20 @@ function render(focus) {
 }
 /* An open rule stays open, so the admin's change can be tested on it straight away. */
 for (const name of ['admin', 'therapist']) $(`to-${name}`).addEventListener('click', () => { portal = name; say(''); render(false); });
-render(false);
+
+/* Which of the two this person may use. Someone who isn't signed in gets the preview of both. */
+try {
+  const me = await get('/api/me');
+  if (me.signedIn) {
+    if (!me.admin && !me.therapist) location.replace('/home');
+    preview = false;
+    Object.assign(settings, (await get('/api/settings')).settings);
+    rules = me.therapist ? (await get('/api/rules')).rules : [];
+    portal = me.admin && (!me.therapist || location.hash === '#admin') ? 'admin' : 'therapist';
+    $('back').hidden = false;
+    $('about').textContent = 'Saved for your clinic. No WhatsApp is sent yet.';
+  }
+  $('about').hidden = false;
+  $('portals').hidden = me.signedIn && !(me.admin && me.therapist);
+  render(false);
+} catch (error) { say(explain(error)); }

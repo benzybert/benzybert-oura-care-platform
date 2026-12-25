@@ -1,11 +1,12 @@
 {
   "cleanUrls": true,
-  "installCommand": "",
+  "installCommand": "npm ci",
+  "regions": ["fra1"],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },
       { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
     ] },
-    { "source": "/(login|onboarding|messages)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }] }
+    { "source": "/(login|onboarding|messages|invite|home|patients|therapists)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }] }
   ]
 }

@@ -15,11 +15,12 @@
 </head>
 <body class="app">
 <main class="sheet portal" id="sheet">
-  <nav class="portals" aria-label="Portal">
+  <div class="top" id="back" hidden><a class="back" href="/home" aria-label="Back"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 10H4M9 5l-5 5 5 5"/></svg></a></div>
+  <nav class="portals" id="portals" aria-label="Portal" hidden>
     <button type="button" id="to-admin">Admin</button>
     <button type="button" id="to-therapist">Therapist</button>
   </nav>
-  <p class="note preview">Preview. Sample patients. Nothing is saved or sent.</p>
+  <p class="note preview" id="about" hidden>Preview. Sample patients. Nothing is saved or sent.</p>
   <div id="view" class="view"></div>
   <p class="note" id="status" role="status"></p>
   <noscript><p class="note">This page needs JavaScript.</p></noscript>
