@@ -20,7 +20,7 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
   };
 
   beforeAll(async () => {
-    world = await startWorld();
+    world = await startWorld('accounts');
     owner = world.browser(OWNER);
     expect((await owner.signIn()).location).toBe('/home');
     dana = await join(owner, 'therapist', 'Dana', DANA);
@@ -151,11 +151,11 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     expect((await dana.post('/api/settings', { action: 'save', settings: { on: true, quietFrom: 0, quietTo: 0, maxPerDay: 5 } })).status).toBe(403);
   });
 
-  it('gives a therapist their own patients only, and either side can stop', async () => {
+  it('gives a therapist their own patients only, and only the patient can stop', async () => {
     expect((await ron.get('/api/patients')).data.patients).toEqual([]);
     const { patients } = (await dana.get('/api/patients')).data, link = patients.find((p) => p.name === 'Pat from Tuesday');
     expect((await ron.post('/api/patients', { action: 'stop', id: link.id })).status).toBe(404);
-    expect((await owner.post('/api/patients', { action: 'stop', id: link.id })).status).toBe(404);
+    for (const other of [owner, dana]) expect((await other.post('/api/patients', { action: 'stop', id: link.id })).status).toBe(404);
     expect((await pat.post('/api/patients', { action: 'stop', id: link.id })).status).toBe(200);
     expect((await dana.get('/api/patients')).data.patients.find((p) => p.id === link.id)).toMatchObject({ stopped: true });
     expect((await pat.get('/api/me')).data.sharing).toEqual([]);

@@ -1,6 +1,6 @@
 /* /messages, two portals over one feature: the admin switches Messages on and sets the limits, the therapist
    writes the rules. Signed in, both are saved. Otherwise it is a preview that lives in this tab's memory. */
-import { $, element, heading } from './dom.mjs';
+import { $, element, heading, nightDate } from './dom.mjs';
 import { explain, get, post } from './server.mjs';
 import {
   COMPARISONS, MAX_CONDITIONS, MAX_NIGHTS, MAX_PER_DAY, MEASURES, RECIPIENTS, TRIGGERS,
@@ -14,7 +14,7 @@ const settings = { on: true, quietFrom: 21 * 60, quietTo: 8 * 60, maxPerDay: 1 }
 const newCondition = (measure = 'hrv') => ({ measure, comparison: 'above', value: MEASURES[measure].start, nights: 1 });
 const newRule = () => ({ trigger: 'new_night', conditions: [newCondition()], recipients: ['patient', 'therapist'], channel: 'whatsapp', message: 'new_update' });
 let rules = [{ id: null, rule: newRule() }]; // the preview's
-const patients = samplePatients(new Date().toISOString().slice(0, 10));
+const patients = samplePatients(new Date().toISOString().slice(0, 10)); // the therapist's own come first when signed in
 let preview = true, portal = 'therapist', patientId = patients[0].id;
 let editing = null; // { index (rules.length for a new one), draft }
 
@@ -134,6 +134,7 @@ function editorView() {
     changed();
   };
   redraw();
+  load(patientId, changed);
   const who = Object.entries(RECIPIENTS).map(([id, { label }]) => element('label', { class: 'check' },
     element('input', { type: 'checkbox', checked: draft.recipients.includes(id), onchange: (event) => { draft.recipients = Object.keys(RECIPIENTS).filter((r) => (r === id ? event.target.checked : draft.recipients.includes(r))); changed(); } }), label));
   return [
@@ -145,7 +146,7 @@ function editorView() {
         element('section', { class: 'box' }, element('h2', {}, 'If'), conditionsBox),
         element('section', { class: 'box' }, element('h2', {}, 'Send a WhatsApp to'), element('div', { class: 'checks', role: 'group', 'aria-label': 'Send to' }, ...who))),
       element('section', { class: 'box' },
-        element('div', { class: 'row' }, element('h2', {}, 'Test it'), choice('Sample patient', 'patient', patients.map((p) => [p.id, p.name]), patientId, (id) => { patientId = id; changed(); })),
+        element('div', { class: 'row' }, element('h2', {}, 'Test it'), choice('Test on', 'patient', patients.map((p) => [p.id, p.name]), patientId, (id) => { patientId = id; changed(); load(id, changed); })),
         result)),
     element('div', { class: 'stack' }, save,
       element('button', { class: 'textlink', type: 'button', onclick: () => leave('') }, 'Cancel'),
@@ -160,19 +161,35 @@ function editorView() {
   ];
 }
 
+/* A real patient's nights are fetched when they are chosen, and kept only while this page is open. */
+async function load(id, changed) {
+  const patient = patients.find((p) => p.id === id);
+  if (patient.nights) return;
+  try { patient.nights = (await get(`/api/patients?action=open&id=${id}`)).nights.map((night) => ({ ...night, arrivedAt: 8 * 60 })); } catch (error) {
+    patients.splice(patients.indexOf(patient), 1);
+    patientId = patients[0].id;
+    say(explain(error));
+    return render(false);
+  }
+  if (patientId === id && editing) changed();
+}
+
 /* Runs the draft in its place among the other rules, so the daily limit counts the way it would. */
 function testResult(draft, index) {
   const problems = ruleProblems(draft);
   if (problems.length) return [element('p', { class: 'verdict', role: 'status' }, 'Not ready to test.'), ...[...new Set(problems)].map((text) => element('p', {}, text))];
-  const { nights } = patients.find((p) => p.id === patientId);
+  const { nights, real, name } = patients.find((p) => p.id === patientId);
+  if (!nights) return [element('p', { class: 'note' }, 'Loading their nights…')];
+  if (!nights.length) return [element('p', { class: 'verdict', role: 'status' }, `No nights from ${name} yet.`)];
   const all = rules.map(({ rule }) => rule); all[index] = draft;
   const run = runRules({ rules: all, settings, nights }).map((night) => ({ ...night, result: night.results[index] }));
   const { result, day, arrivedAt } = run.at(-1), times = run.filter((night) => night.result.sends).length;
   const range = usualRange(new Map(nights.map((night) => [night.day, night])), day, draft.conditions[0].measure);
   const { subject, unit } = MEASURES[draft.conditions[0].measure];
-  const verdict = result.sends ? 'After last night, it would send.' : result.stopped ? 'It would not send: Messages is stopped by the admin.' : result.matched ? 'It would not send: the daily limit is reached.' : 'After last night, it would not send.';
+  const after = real ? `After the night to ${nightDate(day)}` : 'After last night';
+  const verdict = result.sends ? `${after}, it would send.` : result.stopped ? 'It would not send: Messages is stopped by the admin.' : result.matched ? 'It would not send: the daily limit is reached.' : `${after}, it would not send.`;
   return [
-    element('p', { class: 'note', style: 'text-align: start' }, `${range ? `Usual ${subject === 'HRV' ? subject : subject.toLowerCase()}: ${range.lo} to ${range.hi}${unit ? ` ${unit}` : ''}. ` : ''}Last night’s data arrived at ${clock(arrivedAt)}.`),
+    element('p', { class: 'note', style: 'text-align: start' }, `${range ? `Usual ${subject === 'HRV' ? subject : subject.toLowerCase()}: ${range.lo} to ${range.hi}${unit ? ` ${unit}` : ''}. ` : ''}${real ? `Times assume the night arrives at ${clock(arrivedAt)}.` : `Last night’s data arrived at ${clock(arrivedAt)}.`}`),
     element('p', { class: 'verdict', role: 'status' }, verdict),
     element('ul', { class: 'reasons' }, ...result.reasons.map((reason) => element('li', { class: reason.met ? 'met' : undefined },
       element('span', { class: 'mark', 'aria-hidden': 'true' }), element('span', {}, element('span', { class: 'visually-hidden' }, reason.met ? 'True: ' : 'Not true: '), reason.text)))),
@@ -202,6 +219,8 @@ try {
     preview = false;
     Object.assign(settings, (await get('/api/settings')).settings);
     rules = me.therapist ? (await get('/api/rules')).rules : [];
+    if (me.therapist) patients.unshift(...(await get('/api/patients')).patients.filter((p) => !p.stopped).map(({ id, name }) => ({ id, name, real: true, nights: null })));
+    patientId = patients[0].id;
     portal = me.admin && (!me.therapist || location.hash === '#admin') ? 'admin' : 'therapist';
     $('back').hidden = false;
     $('about').textContent = 'Saved for your clinic. No WhatsApp is sent yet.';

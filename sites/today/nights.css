@@ -1,0 +1,32 @@
+/* /patients: one patient's nights. On top of tokens.css, base.css and app.css. */
+:root { --chart-line: #0077a3; } /* the site's blue, a step stronger: checked for contrast and color on the sheet */
+.portal.wide { width: min(100%, 60rem); }
+.measures { display: grid; gap: var(--space-md); }
+.measures > .box { align-content: start; gap: var(--space-xs); padding-block-end: var(--space-sm); }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); }
+.now strong { font-size: var(--text-xl); line-height: 1.2; }
+.now span { font-size: var(--text-sm); color: var(--color-muted); }
+.key { display: flex; align-items: center; justify-content: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+.key i { width: 28px; height: 14px; border-radius: 3px; background: color-mix(in oklab, var(--chart-line) 13%, transparent); }
+
+.nights-chart { position: relative; min-height: 132px; touch-action: pan-y; border-radius: 0.5rem; cursor: crosshair; }
+.nights-chart svg { overflow: visible; }
+.nights-chart text { font-size: 12px; fill: var(--color-muted); font-variant-numeric: tabular-nums; }
+.nights-chart .grid { stroke: var(--color-rule); stroke-width: 1; }
+.nights-chart .usual { fill: var(--chart-line); opacity: 0.13; }
+.nights-chart .line { fill: none; stroke: var(--chart-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.nights-chart .dot { fill: var(--chart-line); }
+.nights-chart .end, .cross circle { stroke: var(--app-sheet); stroke-width: 2; }
+.cross line { stroke: var(--color-muted); stroke-width: 1; }
+.cross circle { fill: var(--chart-line); }
+.tip { position: absolute; top: 0; display: grid; padding: var(--space-2xs) var(--space-xs); border: var(--rule-hair) solid var(--app-edge); border-radius: 0.5rem; background: var(--app-sheet); font-size: var(--text-sm); line-height: 1.4; white-space: nowrap; pointer-events: none; }
+.tip span { color: var(--color-muted); }
+
+.all-nights summary { min-height: 44px; padding-block: 0.65rem; font-weight: 700; cursor: pointer; }
+.scroll { overflow-x: auto; }
+.all-nights table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+.all-nights th, .all-nights td { padding: var(--space-xs) 3px; border-block-end: var(--rule-hair) solid var(--app-edge); text-align: end; white-space: nowrap; }
+.all-nights thead th { white-space: normal; vertical-align: bottom; line-height: 1.3; }
+.all-nights :is(th, td):first-child { text-align: start; }
+@media (min-width: 40rem) { .all-nights th, .all-nights td { padding-inline: var(--space-xs); } }
+@media (min-width: 60rem) { .measures { grid-template-columns: 1fr 1fr; } .portal.wide .stack { width: min(100%, 23.5rem); align-self: center; } }

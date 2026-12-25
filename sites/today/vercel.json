@@ -2,6 +2,7 @@
   "cleanUrls": true,
   "installCommand": "npm ci",
   "regions": ["fra1"],
+  "crons": [{ "path": "/api/cron", "schedule": "41 5 * * *" }],
   "headers": [
     { "source": "/(.*)", "headers": [
       { "key": "X-Content-Type-Options", "value": "nosniff" },

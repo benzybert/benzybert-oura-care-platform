@@ -19,4 +19,7 @@ export function show(view, nodes, focus) {
   view.replaceChildren(...nodes.filter(Boolean));
   if (focus) { view.querySelector('h1')?.focus({ preventScroll: true }); scrollTo(0, 0); }
 }
+/* Oura's own day, "2026-12-25": the morning the night ended. Never moved by the reader's time zone. */
+export const nightDate = (text, month = 'long') => new Date(`${text}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month, timeZone: 'UTC' });
+export const isToday = (text) => text === new Date().toLocaleDateString('en-CA');
 export const day = (value) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });

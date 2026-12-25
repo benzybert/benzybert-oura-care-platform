@@ -1,6 +1,6 @@
 # Messages (the new system, "today")
 
-Status (Dec 2026): a **clickable preview** at `/messages` on the new site, with made-up patients. Nothing is saved or sent. The owner wants WhatsApp to be where the product talks to people, not a contact button.
+Status (Dec 2026): `/messages` on the new site saves the settings and the rules, and tests a rule on the therapist's real patients. Someone who isn't signed in gets a preview with made-up patients. **Nothing is sent.** The owner wants WhatsApp to be where the product talks to people, not a contact button.
 
 ## The idea
 
@@ -10,9 +10,9 @@ Status (Dec 2026): a **clickable preview** at `/messages` on the new site, with 
 
 | Portal | Defines | Built |
 | --- | --- | --- |
-| Admin (the owner) | Messages on or off, quiet hours, most messages per person per day | Preview |
-| Therapist | The rules | Preview |
-| Patient | Sees what they get, can stop it | No |
+| Admin (the owner) | Messages on or off, quiet hours, most messages per person per day | Yes, saved |
+| Therapist | The rules | Yes, saved |
+| Patient | Sees what they get, can stop it | No. They can see who gets their nights and stop that |
 
 Decided by the owner: therapists write the rules, inside the admin's limits; "caregiver" means the therapist; the message is a fixed line and a link, without health numbers.
 
@@ -30,8 +30,8 @@ Each part names an entry in a list in `sites/today/rules.mjs`. A new trigger, me
 
 ## Before anything is really sent
 
-1. **A database** for the new system: accounts, clinics, settings, rules, and a log of what was sent.
-2. **Oura on the server** instead of the browser-only approval.
+1. **A log of what was sent.** Accounts, settings, rules and nights are in the database already.
+2. **The time a night arrived.** The test on a real patient assumes 08:00, because the server doesn't yet know when a ring synced.
 3. **WhatsApp**: a phone number used only for this, a Meta business account, and Meta's approval of the texts (a business may start a conversation only with an approved text; free text works for 24 hours after the person writes).
 4. **The law**: WhatsApp's [policy](https://whatsappbusiness.com/policy/) bars health information where regulation prohibits it. Israeli law has not been checked. Do this before a real patient.
 
@@ -43,6 +43,17 @@ Rules for real sending:
 - The switch, the limits and the agreement are checked again on the server at the moment of sending.
 - There is a clear way to reach a human.
 - It is never described as live monitoring: Oura data arrives after the ring syncs.
+
+## Before a real patient
+
+For now only the owner, their mother and test accounts. Before anyone else:
+
+- A legal check in Israel: the text a patient agrees to (`sites/today/api/_lib/agreement.js`), keeping health data, and WhatsApp.
+- The GitHub repository made private.
+- A paid Vercel plan. The free one is for non-commercial use.
+- Oura's approval of the app, for more than about 10 people.
+- "Delete my account and data", which isn't built. Stopping ends the therapist's access and the collecting, but the nights stay in the database.
+- Backups of the database.
 
 ## Later
 

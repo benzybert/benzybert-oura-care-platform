@@ -1,6 +1,7 @@
 // The signed-in person: what they can open, and who sees their nights.
 const { decrypt } = require('./_lib/crypto');
 const { endpoint } = require('./_lib/http');
+const { states } = require('./_lib/oura');
 const { currentUser, requireUser } = require('./_lib/session');
 
 async function me({ req, res, sql }) {
@@ -12,6 +13,7 @@ async function me({ req, res, sql }) {
   return {
     configured: true, signedIn: true, name: user.name, email: user.email,
     admin: user.isAdmin, therapist: user.isTherapist, patient: links.length > 0, onboarded: user.onboarded,
+    oura: links.length ? (await states(sql, [user.id])).get(user.id) : null,
     sharing: links.filter((link) => !link.stopped_at).map((link) => ({ id: link.id, name: decrypt(link.name_enc), since: link.agreed_at })),
   };
 }

@@ -79,4 +79,28 @@ module.exports = {
       subject_id uuid
     );
   `,
+  '002-oura': `
+    create table oura_connections (
+      user_id uuid primary key references users (id) on delete cascade,
+      access_enc text not null,
+      refresh_enc text not null,
+      expires_at timestamptz not null,
+      connected_at timestamptz not null default now(),
+      tried_at timestamptz,
+      synced_at timestamptz,
+      broken_at timestamptz -- Oura refused both tokens: the person has to connect again
+    );
+    -- The five numbers the agreement names, and nothing else. day: the morning the night ended (Oura's own day).
+    create table nights (
+      user_id uuid not null references users (id) on delete cascade,
+      day date not null,
+      hrv real,
+      lowest_heart_rate real,
+      sleep_hours real,
+      sleep_score real,
+      readiness_score real,
+      updated_at timestamptz not null default now(),
+      primary key (user_id, day)
+    );
+  `,
 };
