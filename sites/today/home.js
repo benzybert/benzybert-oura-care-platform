@@ -30,11 +30,19 @@ function ouraRow({ state, lastNight }) {
       : button('Connect', act(async () => location.assign((await post('/api/oura', { action: 'connect' })).url)), 'pill solid', { 'aria-label': 'Connect Oura' }));
 }
 
+/* The admin sees no patients until they are a therapist too, so the page says so where Patients will be. */
+const joinRow = () => element('li', { class: 'rule' }, element('span', { class: 'name' }, 'Patients', element('small', {}, 'For therapists. Do you see patients too?')),
+  button('Join as a therapist', async (event) => {
+    const pressed = event.currentTarget;
+    pressed.disabled = true; say('');
+    try { await post('/api/invites', { action: 'join' }); await draw(true); say('You’re a therapist here now. Open Patients to invite someone.'); } catch (error) { pressed.disabled = false; say(explain(error)); }
+  }, 'pill solid'));
+
 async function draw(focus) {
   const me = await signedIn();
   if (me.patient && !me.onboarded) return location.replace('/onboarding');
   const doors = [
-    me.therapist && door('Patients', 'Who joined, and new invites', '/patients'),
+    me.therapist ? door('Patients', 'Who joined, and new invites', '/patients') : me.admin && joinRow(),
     me.therapist && door('Message rules', 'Who gets a WhatsApp, and when', '/messages'),
     me.admin && door('Therapists', 'Who works here, and new invites', '/therapists'),
     me.admin && door('Message settings', 'On or off, quiet hours, limits', '/messages#admin'),

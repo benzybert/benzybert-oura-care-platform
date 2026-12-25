@@ -198,6 +198,21 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     expect(actions).toEqual(expect.arrayContaining(['signed_in', 'invited_patient', 'agreed_to_share', 'stopped_sharing', 'therapist_joined', 'changed_message_settings']));
   });
 
+  it('lets the admin join as a therapist without a link, and only the admin', async () => {
+    const me = async (who) => (await who.get('/api/me')).data, danaId = (await world.sql`select actor_id from audit_log where action = 'invited_patient' limit 1`)[0].actor_id;
+    expect((await world.browser(QUINN).post('/api/invites', { action: 'join' })).status).toBe(401);
+    for (const who of [pat, dana]) expect((await who.post('/api/invites', { action: 'join' })).status).toBe(403);
+    expect(await me(pat)).toMatchObject({ therapist: false });
+    const before = await world.sql`select id, is_therapist from users where not is_admin order by id`;
+    for (let i = 0; i < 2; i += 1) expect((await owner.post('/api/invites', { action: 'join', id: danaId })).status).toBe(200); // twice is once
+    expect(await me(owner)).toMatchObject({ admin: true, therapist: true, patient: false });
+    expect(await world.sql`select id, is_therapist from users where not is_admin order by id`).toEqual(before);
+    expect(await world.sql`select l.id from audit_log l join users u on u.id = l.actor_id where l.action = 'therapist_joined' and u.is_admin`).toHaveLength(1);
+    expect((await owner.get('/api/patients')).data.patients).toEqual([]); // nobody agreed to share with them
+    const link = (await dana.get('/api/patients')).data.patients.find((p) => !p.stopped);
+    expect((await owner.get(`/api/patients?action=open&id=${link.id}`)).status).toBe(404);
+  });
+
   it('is a preview until it is set up', async () => {
     const secret = process.env.GOOGLE_CLIENT_SECRET;
     process.env.GOOGLE_CLIENT_SECRET = '';
