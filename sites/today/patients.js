@@ -2,8 +2,7 @@
 import { $, button, element, heading, isToday, nightDate, linkTo, show } from './dom.mjs';
 import { explain, get, post, signedIn } from './server.mjs';
 import { inviteForm, linkScreen, waitingRow } from './people.mjs';
-import { MEASURES } from './rules.mjs';
-import { amount, nightsChart, reading, series } from './nights-chart.mjs';
+import { latestNight, nightsView } from './nights-view.mjs';
 
 const view = $('view'), say = (text) => { $('status').textContent = text; };
 const latest = (last) => (isToday(last) ? 'Last night is in' : `Latest night: ${nightDate(last)}`);
@@ -35,34 +34,14 @@ async function list({ message = '', link = null, inviting = false, focus = true 
 }
 
 /* ---- one patient ---- */
-function card(nights, id) {
-  const measure = MEASURES[id], points = series(nights, id), last = points.at(-1);
-  return element('section', { class: 'box' }, element('h2', {}, measure.label),
-    element('div', { class: 'now' }, last.value !== null && element('strong', {}, amount(last.value, measure)), element('span', {}, reading(last, measure))),
-    nightsChart(points, id));
-}
-function table(nights) {
-  const ids = Object.keys(MEASURES), byDay = Object.fromEntries(ids.map((id) => [id, series(nights, id)]));
-  const rows = byDay[ids[0]].map(({ day }, i) => element('tr', {}, element('th', { scope: 'row' }, nightDate(day, 'short')), ...ids.map((id) => element('td', {}, byDay[id][i].value === null ? 'none' : byDay[id][i].value.toFixed(MEASURES[id].digits))))).reverse();
-  return element('details', { class: 'all-nights' }, element('summary', {}, 'All 30 nights in a table'),
-    element('div', { class: 'scroll', tabindex: '0', role: 'region', 'aria-label': 'All 30 nights' }, element('table', {},
-      element('thead', {}, element('tr', {}, element('th', { scope: 'col' }, 'Night to'), ...ids.map((id) => element('th', { scope: 'col' }, `${MEASURES[id].label}${MEASURES[id].unit && MEASURES[id].unit !== 'hours' ? `, ${MEASURES[id].unit}` : ''}`)))),
-      element('tbody', {}, ...rows))));
-}
 function drawPatient({ name, oura, nights }, focus) {
-  const last = nights.at(-1)?.day;
   $('sheet').classList.toggle('wide', nights.length > 0);
   show(view, [
     heading(name),
-    element('p', { class: 'sub' }, last ? (isToday(last) ? `Last night, to ${nightDate(last)}` : `Latest night, to ${nightDate(last)}`) : oura.state === 'none' ? 'Oura isn’t connected yet.' : 'No nights yet.'),
-    oura.state === 'again' && element('p', { class: 'warn' }, 'No new nights are arriving: Oura has to be connected again. They can do it on their own today page.'),
-    oura.state === 'none' && last && element('p', { class: 'warn' }, 'No new nights are arriving: Oura was disconnected.'),
-    ...(nights.length ? [
-      element('p', { class: 'key' }, element('i', { 'aria-hidden': 'true' }), 'Shaded: their usual, from 28 nights'),
-      element('div', { class: 'measures' }, ...Object.keys(MEASURES).map((id) => card(nights, id))),
-      table(nights),
-      element('p', { class: 'note' }, 'Not live: a night arrives after the ring syncs. These numbers are not a diagnosis.'),
-    ] : []),
+    element('p', { class: 'sub' }, nights.length ? latestNight(nights) : oura.state === 'none' ? 'Oura isn’t connected yet.' : 'No nights yet.'),
+    oura.state === 'again' && element('p', { class: 'warn' }, 'No new nights are arriving: Oura has to be connected again. They can do it in My nights.'),
+    oura.state === 'none' && nights.length > 0 && element('p', { class: 'warn' }, 'No new nights are arriving: Oura was disconnected.'),
+    ...nightsView(nights, 'their'),
   ], focus);
 }
 async function patient(id) {

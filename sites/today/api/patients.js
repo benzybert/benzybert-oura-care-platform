@@ -1,7 +1,7 @@
 // A therapist's own patients. Every read goes through care_links: agreed, not stopped, and with this therapist.
 const { decrypt } = require('./_lib/crypto');
 const { HttpError, endpoint, id } = require('./_lib/http');
-const { states, trySync } = require('./_lib/oura');
+const { nightsOf, states, trySync } = require('./_lib/oura');
 const { audit, requireTherapist, requireUser } = require('./_lib/session');
 
 async function list(context) {
@@ -20,30 +20,25 @@ async function list(context) {
   };
 }
 
-/* The one place that hands out nights. The link is checked again every time, so stopping holds at once. */
+/* The one place that hands out somebody else's nights. The link is checked again every time, so stopping holds at once. */
 async function linkOf({ sql }, therapist, linkId) {
   const [link] = await sql`select id, patient_id, name_enc from care_links where id = ${id(linkId)} and therapist_id = ${therapist.id} and stopped_at is null`;
   if (!link) throw new HttpError(404, 'not_found');
   return link;
 }
-async function nightsOf(sql, link) {
-  const nights = await sql`
-    select day::text, hrv, lowest_heart_rate as "lowestHeartRate", sleep_hours as "sleepHours", sleep_score as "sleepScore", readiness_score as "readinessScore"
-    from nights where user_id = ${link.patient_id} order by day desc limit 60`;
-  return { id: link.id, name: decrypt(link.name_enc), oura: (await states(sql, [link.patient_id])).get(link.patient_id), nights: nights.reverse() };
-}
+const patient = async (sql, link) => ({ id: link.id, name: decrypt(link.name_enc), ...await nightsOf(sql, link.patient_id) });
 
 async function open(context) {
   const user = await requireTherapist(context), { sql, query } = context, link = await linkOf(context, user, query.id);
   await audit(sql, user.id, 'opened_patient', link.id);
-  return nightsOf(sql, link);
+  return patient(sql, link);
 }
 
 /* After the page has shown what we have: asks Oura for anything newer. */
 async function refresh(context) {
   const user = await requireTherapist(context), { sql, body } = context, link = await linkOf(context, user, body.id);
   await trySync(sql, link.patient_id);
-  return nightsOf(sql, await linkOf(context, user, body.id)); // Oura can take a while, and they may have stopped meanwhile
+  return patient(sql, await linkOf(context, user, body.id)); // Oura can take a while, and they may have stopped meanwhile
 }
 
 /* The patient ends it, and it holds from the next request on. */

@@ -1,4 +1,4 @@
-/* /patients: one patient's nights. On top of tokens.css, base.css and app.css. */
+/* A person's nights, on /nights and /patients. On top of tokens.css, base.css and app.css. */
 :root { --chart-line: #0077a3; } /* the site's blue, a step stronger: checked for contrast and color on the sheet */
 .portal.wide { width: min(100%, 60rem); }
 .measures { display: grid; gap: var(--space-md); }

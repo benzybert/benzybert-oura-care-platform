@@ -1,4 +1,4 @@
-// Once a day (vercel.json): brings in nights for everyone who shares, and clears out what is no longer needed.
+// Once a day (vercel.json): brings in nights for everyone whose Oura is connected, and clears out what is no longer needed.
 const config = require('./_lib/config');
 const { same } = require('./_lib/crypto');
 const { HttpError, endpoint } = require('./_lib/http');
@@ -14,7 +14,7 @@ async function daily({ req, sql }) {
   await sql`
     delete from users u where not is_admin and not is_therapist and created_at < now() - interval '30 days'
       and not exists (select 1 from care_links c where c.patient_id = u.id) and not exists (select 1 from invites i where i.claimed_by = u.id and i.used_at is null and i.cancelled_at is null)`;
-  const waiting = await sql`select user_id from oura_connections o where broken_at is null and exists (select 1 from care_links c where c.patient_id = o.user_id and c.stopped_at is null) order by synced_at nulls first`;
+  const waiting = await sql`select user_id from oura_connections where broken_at is null order by synced_at nulls first`;
   const until = Date.now() + TIME;
   let updated = 0;
   await Promise.all(Array.from({ length: AT_ONCE }, async () => {

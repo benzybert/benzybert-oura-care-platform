@@ -5,7 +5,7 @@
   --app-sheet: oklch(99.4% 0.002 70); --app-sheet-warm: oklch(96% 0.022 60);
   --app-text: oklch(10% 0 0); --app-action: oklch(8% 0 0); --app-action-ink: oklch(99% 0 0);
   --app-field: oklch(92% 0 0); --app-field-rule: oklch(73% 0 0); --app-edge: oklch(87% 0.008 70);
-  --app-track: oklch(85% 0.014 50); --app-fill: oklch(34% 0.006 50);
+  --app-track: oklch(85% 0.014 50);
   --app-radius: 3rem; --app-control: 56px;
 }
 html { background: var(--app-page); }
@@ -17,8 +17,6 @@ body.app { min-height: 100svh; display: grid; place-items: center; padding: var(
 .top { display: flex; align-items: center; gap: var(--space-xs); min-height: 48px; }
 .back { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid var(--app-field-rule); border-radius: var(--radius-pill); background: transparent; color: inherit; cursor: pointer; }
 .back:hover { border-color: var(--app-action); }
-.progress { flex: 1; height: 8px; margin-inline-end: var(--space-lg); border-radius: var(--radius-pill); background: var(--app-track); overflow: hidden; }
-.progress span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--app-fill); transform: translateX(calc((var(--done, 0) - 1) * 100%)); transition: transform var(--dur-long) var(--ease-out); }
 .logo { width: 52px; height: 52px; margin: var(--space-lg) auto var(--space-md); }
 .sheet h1 { font-family: var(--font-body); font-size: var(--text-xl); font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; text-align: center; }
 .sheet [tabindex="-1"]:focus { outline: none; }
@@ -33,8 +31,6 @@ body.app { min-height: 100svh; display: grid; place-items: center; padding: var(
 .tile.word { font-weight: 700; font-size: var(--text-lg, 1.25rem); }
 .tile.health { color: oklch(62% 0.23 12); }
 .tile.fitbit { color: oklch(68% 0.11 200); }
-.tile.whatsapp { border: 0; background: oklch(73% 0.19 148); color: var(--app-action-ink); }
-.tile.imessage { border: 0; color: oklch(72% 0.21 143); }
 .name { flex: 1; min-width: 0; font-weight: 700; line-height: 1.3; }
 .name small { display: block; font-weight: 400; font-size: var(--text-sm); color: var(--color-muted); }
 .pill { flex: none; min-height: 44px; min-width: 6.25rem; padding-inline: var(--space-sm); border: var(--rule-hair) solid var(--app-field-rule); border-radius: var(--radius-pill); background: transparent; color: inherit; font-weight: 700; cursor: pointer; }

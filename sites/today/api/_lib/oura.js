@@ -89,13 +89,12 @@ function nightsFrom({ sleep, dailySleep, dailyReadiness }) {
   return [...days.values()].filter((n) => n.hrv ?? n.lowest_heart_rate ?? n.sleep_hours ?? n.sleep_score ?? n.readiness_score);
 }
 
-/* Brings in what is new. At most one try every 15 minutes, and only while the person shares with somebody:
-   nobody's nights are collected for no one. The first time it takes 60 nights, later the days since the last time. */
+/* Brings in what is new, for as long as Oura is connected: everyone sees their own nights. At most one try every
+   15 minutes. The first time it takes 60 nights, later the days since the last time. */
 async function sync(sql, userId) {
   const [row] = await sql`
-    update oura_connections o set tried_at = now()
-    where user_id = ${userId} and broken_at is null and (tried_at is null or tried_at < now() - interval '15 minutes')
-      and exists (select 1 from care_links where patient_id = o.user_id and stopped_at is null) returning synced_at`;
+    update oura_connections set tried_at = now()
+    where user_id = ${userId} and broken_at is null and (tried_at is null or tried_at < now() - interval '15 minutes') returning synced_at`;
   if (!row) return false;
   const since = row.synced_at ? Math.ceil((Date.now() - row.synced_at.getTime()) / DAY) + 3 : FIRST_NIGHTS;
   const date = (shift) => new Date(Date.now() + shift * DAY).toISOString().slice(0, 10);
@@ -126,7 +125,7 @@ async function sync(sql, userId) {
 /* For a page: a failure at Oura must not break it, the nights we already have still show. */
 const trySync = (sql, userId) => sync(sql, userId).catch((error) => { console.error('today oura', error?.code || error?.name || 'error'); return false; });
 
-/* Oura's state as the patient and their therapist see it: 'none', 'again' (has to connect again) or 'connected'. */
+/* Oura's state as the person and their therapist see it: 'none', 'again' (has to connect again) or 'connected'. */
 async function states(sql, userIds) {
   const rows = userIds.length ? await sql`
     select u.id, o.user_id is not null as has, o.broken_at is not null as broken, (select max(day)::text from nights n where n.user_id = u.id) as last
@@ -134,4 +133,12 @@ async function states(sql, userIds) {
   return new Map(rows.map((row) => [row.id, { state: !row.has ? 'none' : row.broken ? 'again' : 'connected', lastNight: row.last }]));
 }
 
-module.exports = { authorizeUrl, connect, sync, trySync, states, nightsFrom };
+/* One person's last 60 nights. The caller has already checked who may see them. */
+async function nightsOf(sql, userId) {
+  const nights = await sql`
+    select day::text, hrv, lowest_heart_rate as "lowestHeartRate", sleep_hours as "sleepHours", sleep_score as "sleepScore", readiness_score as "readinessScore"
+    from nights where user_id = ${userId} order by day desc limit 60`;
+  return { oura: (await states(sql, [userId])).get(userId), nights: nights.reverse() };
+}
+
+module.exports = { authorizeUrl, connect, trySync, sync, states, nightsFrom, nightsOf };

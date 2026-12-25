@@ -21,11 +21,11 @@ export function series(nights, measureId, days = 30) {
     return { day, value: Number.isFinite(raw) ? round(raw, measure) : null, usual: usualRange(byDay, day, measureId) };
   });
 }
-export function reading({ value, usual }, measure) {
+export function reading({ value, usual }, measure, whose) {
   if (value === null) return 'No number for this night';
-  if (!usual) return 'Too few nights to know their usual';
+  if (!usual) return `Too few nights to know ${whose} usual`;
   const where = value > usual.hi ? 'Above' : value < usual.lo ? 'Below' : 'Within';
-  return `${where} their usual, ${usual.lo} to ${amount(usual.hi, measure)}`;
+  return `${where} ${whose} usual, ${usual.lo} to ${amount(usual.hi, measure)}`;
 }
 
 function ticks(lo, hi) {

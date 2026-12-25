@@ -1,4 +1,4 @@
-/* A personal link: who sent it and what it asks for, then Google, then the decision. The secret is after the #
+/* A personal link: who sent it, then Google, then the terms and the decision. The secret is after the #
    in the address, so it never reaches a server log. It is taken out of the address bar as soon as it is read. */
 import { $, button, element, heading, linkTo, show } from './dom.mjs';
 import { OFF, explain, get, logOut, post, toGoogle } from './server.mjs';
@@ -33,8 +33,7 @@ function intro(invite) {
   show(view, [
     heading(patient ? `${invite.from} invited you to today` : `${invite.from} invited you as a therapist`),
     element('p', { class: 'sub' }, patient ? 'They ask to see your nights from Oura.' : 'You’ll invite patients, and see the nights they share with you.'),
-    ...(patient ? terms(invite) : []),
-    element('div', { class: 'stack' }, google, element('p', { class: 'note' }, patient ? 'You decide on the next screen. Nothing is shared yet.' : 'You decide on the next screen.')),
+    element('div', { class: 'stack' }, google, element('p', { class: 'note' }, patient ? 'Next, you’ll read what they would see. Nothing is shared until you agree.' : 'You decide on the next screen.')),
   ]);
 }
 

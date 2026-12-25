@@ -12,7 +12,6 @@ $('google').addEventListener('click', async () => {
   try { await toGoogle(); } catch (error) {
     $('google').disabled = false;
     say(error.code === 'not_configured' ? 'Sign in with Google isn’t connected yet. Nothing was sent.' : explain(error));
-    $('preview').hidden = error.code !== 'not_configured';
   }
 });
 $('apple').addEventListener('click', () => say('Sign in with Apple comes later. Use Google for now.'));

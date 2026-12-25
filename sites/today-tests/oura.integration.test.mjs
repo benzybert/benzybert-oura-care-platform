@@ -26,6 +26,7 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     const { data } = await browser.post('/api/oura', { action: 'connect' });
     return browser.post('/api/oura', { action: 'finish', code, state: new URL(data.url).searchParams.get('state') });
   };
+  const own = async (browser) => (await browser.get('/api/oura')).data;
   const open = (browser, id = link) => browser.get(`/api/patients?action=open&id=${id}`);
   const again = () => world.sql`update oura_connections set tried_at = null`; // as if 15 minutes went by
   const linkId = async (browser) => (await browser.get('/api/patients')).data.patients.find((p) => !p.stopped)?.id;
@@ -87,7 +88,33 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     expect((await world.sql`select count(*)::int as n from audit_log where action = 'opened_patient' and subject_id = ${link}`)[0].n).toBe(1);
   });
 
-  it('cuts access the moment the patient stops, even during a refresh, and stops collecting', async () => {
+  it('shows everyone their own nights, without an invite, and only their own', async () => {
+    expect(await own(pat)).toEqual({ oura: { state: 'none', lastNight: null }, nights: [] });
+    await connect(pat);
+    world.oura.data = nights(10);
+    await world.sql`delete from care_links where patient_id in (select id from users where is_admin)`;
+    expect((await connect(owner)).status).toBe(200); // never anyone's patient
+    expect((await owner.get('/api/me')).data).toMatchObject({ patient: false, oura: { state: 'connected', lastNight: today } });
+    expect((await own(owner)).nights).toHaveLength(10);
+    expect((await own(pat)).nights).toHaveLength(60);
+    expect(await own(ron)).toMatchObject({ oura: { state: 'none' }, nights: [] });
+    const [{ id }] = await world.sql`select user_id as id from oura_connections o join users u on u.id = o.user_id where not is_admin`;
+    for (const query of [`id=${id}`, `user=${id}`, `user_id=${id}`]) expect((await ron.get(`/api/oura?${query}`)).data.nights).toEqual([]); // asking for somebody else's changes nothing
+    expect((await world.browser(person('x', 'X')).get('/api/oura')).status).toBe(401);
+    expect((await owner.get('/api/patients')).data.patients).toEqual([]); // being their own page doesn't make them a patient
+    await owner.post('/api/oura', { action: 'disconnect' });
+    await world.sql`delete from nights`;
+  });
+
+  it('stores nothing for someone who opened a link and never agreed', async () => {
+    const visitor = world.browser(person('late', 'Late')), { data: made } = await dana.post('/api/invites', { action: 'create', kind: 'patient', name: 'Late' });
+    await visitor.signIn(world.tokenIn(made.link));
+    expect((await visitor.post('/api/oura', { action: 'connect' })).status).toBe(403);
+    expect((await visitor.post('/api/oura', { action: 'finish', code: world.oura.approve(), state: 'x' })).status).toBe(400);
+    expect(await world.sql`select 1 from oura_connections`).toHaveLength(0);
+  });
+
+  it('cuts access the moment the patient stops, even during a refresh, while their own page keeps working', async () => {
     await connect(pat);
     await again();
     world.oura.delay = 150;
@@ -97,10 +124,16 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     expect((await during).status).toBe(404);
     expect((await open(dana)).status).toBe(404);
     expect((await dana.get('/api/patients')).data.patients).toEqual([{ id: link, name: 'Pat', stopped: true }]);
-    world.oura.asked = [];
     await again();
+    expect((await pat.post('/api/oura', { action: 'refresh' })).data).toEqual({ changed: true });
+    expect((await own(pat)).nights).toHaveLength(60);
+    expect((await open(dana)).status).toBe(404); // new nights don't bring the therapist back
+    await pat.post('/api/oura', { action: 'disconnect' });
+    world.oura.asked = [];
     expect((await pat.post('/api/oura', { action: 'refresh' })).data).toEqual({ changed: false });
-    expect(world.oura.asked).toEqual([]);
+    expect((await pat.request('/api/cron', { headers: { authorization: 'Bearer cron-secret' } })).data).toEqual({ updated: 0 });
+    expect(world.oura.asked).toEqual([]); // only disconnecting ends the collecting
+    expect((await own(pat))).toMatchObject({ oura: { state: 'none' }, nights: { length: 60 } });
   });
 
   it('asks at most every 15 minutes, and later only for the last days', async () => {

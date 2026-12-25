@@ -12,7 +12,7 @@ Status (Dec 2026): `/messages` on the new site saves the settings and the rules,
 | --- | --- | --- |
 | Admin (the owner) | Messages on or off, quiet hours, most messages per person per day | Yes, saved |
 | Therapist | The rules | Yes, saved |
-| Patient | Sees what they get, can stop it | No. They can see who gets their nights and stop that |
+| Patient | Sees what they get, can stop it | No. They can see their own nights and who else gets them, and stop that |
 
 Decided by the owner: therapists write the rules, inside the admin's limits; "caregiver" means the therapist; the message is a fixed line and a link, without health numbers.
 
@@ -52,7 +52,7 @@ For now only the owner, their mother and test accounts. Before anyone else:
 - The GitHub repository made private.
 - A paid Vercel plan. The free one is for non-commercial use.
 - Oura's approval of the app, for more than about 10 people.
-- "Delete my account and data", which isn't built. Stopping ends the therapist's access and the collecting, but the nights stay in the database.
+- "Delete my account and data", which isn't built. Stopping ends the therapist's access, and disconnecting Oura ends the collecting, but the nights stay in the database.
 - Backups of the database.
 
 ## Later

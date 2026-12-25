@@ -1,6 +1,6 @@
 // A patient asks for a service that isn't connected yet. The owner gets one email with the service's
 // name and nothing about the person. Needs RESEND_API_KEY and SIGNUP_TO, like signup.js.
-const SERVICES = { 'apple-health': 'Apple Health', garmin: 'Garmin', whoop: 'WHOOP', fitbit: 'Fitbit', imessage: 'iMessage' };
+const SERVICES = { 'apple-health': 'Apple Health', garmin: 'Garmin', whoop: 'WHOOP', fitbit: 'Fitbit' };
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

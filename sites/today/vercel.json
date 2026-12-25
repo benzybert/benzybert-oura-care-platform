@@ -8,6 +8,6 @@
       { "key": "X-Content-Type-Options", "value": "nosniff" },
       { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
     ] },
-    { "source": "/(login|onboarding|messages|invite|home|patients|therapists)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }] }
+    { "source": "/(login|onboarding|messages|invite|home|nights|patients|therapists)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }] }
   ]
 }
