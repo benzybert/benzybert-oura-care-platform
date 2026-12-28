@@ -15,7 +15,7 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     const who = world.browser(person);
     await who.signIn(await invite(from, kind, name));
     const { data } = await who.get('/api/invites?action=mine');
-    expect((await who.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.version })).status).toBe(200);
+    expect((await who.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.he.version })).status).toBe(200);
     return who;
   };
 
@@ -109,9 +109,33 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     const token = await invite(dana, 'patient', 'The anxious one'), nobody = world.browser(QUINN);
     const { data } = await nobody.post('/api/invites', { action: 'look', token });
     expect(data).toMatchObject({ kind: 'patient', from: 'Dana Therapist' });
-    expect(data.agreement.sees.length).toBeGreaterThan(0);
+    const { he, en } = data.agreement; // the same promises in both languages, and each saved under its own version
+    expect(he.sees).toHaveLength(en.sees.length);
+    expect(he.limits).toHaveLength(en.limits.length);
+    expect(he.version).not.toBe(en.version);
     expect(JSON.stringify(data)).not.toContain('anxious');
     expect(await world.sql`select 1 from invites where token_hash = ${token}`).toHaveLength(0);
+  });
+
+  it('doesn’t let anyone use a link they made, and keeps it working for the other person', async () => {
+    const made = (await dana.post('/api/invites', { action: 'create', kind: 'patient', name: 'Mum' })).data, token = world.tokenIn(made.link);
+    expect(made).toMatchObject({ kind: 'patient', from: 'Dana Therapist' });
+    expect(await dana.post('/api/invites', { action: 'take', token })).toMatchObject({ status: 409, data: { error: 'own_invite' } });
+    await dana.signIn(token); // and not by signing in from it
+    expect((await dana.get('/api/invites?action=mine')).status).toBe(404);
+    expect((await dana.get('/api/patients')).data.waiting.find((w) => w.id === made.id)).toMatchObject({ opened: false });
+    // one that was tied to them before this rule
+    await world.sql`update invites set claimed_by = invited_by where id = ${made.id}`;
+    const { he, en } = (await dana.post('/api/invites', { action: 'look', token })).data.agreement;
+    expect(await dana.post('/api/invites', { action: 'accept', id: made.id, agreement: he.version })).toMatchObject({ status: 409, data: { error: 'own_invite' } });
+
+    const mum = world.browser({ sub: 'g-mum', email: 'mum@example.com', name: 'Mum' });
+    expect((await mum.signIn(token)).location).toBe('/invite');
+    expect((await mum.post('/api/invites', { action: 'accept', id: made.id, agreement: en.version })).status).toBe(200); // either language
+    const { id } = (await dana.get('/api/patients')).data.patients.find((p) => p.name === 'Mum');
+    expect((await world.sql`select agreement from care_links where id = ${id}`)[0].agreement).toBe(en.version);
+    expect((await mum.post('/api/patients', { action: 'stop', id })).status).toBe(200);
+    await world.sql`delete from care_links where id = ${id}`;
   });
 
   it('lets an invite work once, and not after it expires, is cancelled or is replaced', async () => {
@@ -120,8 +144,8 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     const { data } = await quinn.get('/api/invites?action=mine');
     expect((await quinn.post('/api/invites', { action: 'accept', id: data.id, agreement: 'an older text' })).status).toBe(409);
     expect((await dana.get('/api/patients')).data.patients.map((p) => p.name)).toEqual(['Pat from Tuesday']); // signing in is not agreeing
-    expect((await ron.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.version })).status).toBe(404);
-    const twice = await Promise.all([1, 2].map(() => quinn.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.version })));
+    expect((await ron.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.he.version })).status).toBe(404);
+    const twice = await Promise.all([1, 2].map(() => quinn.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.he.version })));
     expect(twice.map((r) => r.status).sort()).toEqual([200, 404]);
     expect((await quinn.post('/api/invites', { action: 'look', token })).status).toBe(404);
 
@@ -161,7 +185,7 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
     const again = await invite(dana, 'patient', 'Pat again');
     expect((await pat.post('/api/invites', { action: 'take', token: again })).status).toBe(200); // already signed in
     const { data } = await pat.get('/api/invites?action=mine');
-    await pat.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.version });
+    await pat.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.he.version });
     expect((await dana.get('/api/patients')).data.patients.filter((p) => p.name.startsWith('Pat'))).toMatchObject([{ name: 'Pat again', stopped: false }]);
     expect(await world.sql`select agreement, stopped_at from care_links where patient_id = (select patient_id from care_links where id = ${link.id})`).toHaveLength(2); // history stays
   });
