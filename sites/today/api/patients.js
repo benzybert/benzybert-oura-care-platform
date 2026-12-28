@@ -11,12 +11,12 @@ async function list(context) {
     where therapist_id = ${user.id} and (stopped_at is null or (stopped_at > now() - interval '30 days'
       and not exists (select 1 from care_links n where n.therapist_id = c.therapist_id and n.patient_id = c.patient_id and n.stopped_at is null)))
     order by agreed_at`;
-  const waiting = await sql`select id, name_enc, expires_at < now() as expired from invites where invited_by = ${user.id} and kind = 'patient' and used_at is null and cancelled_at is null order by created_at`;
+  const waiting = await sql`select id, name_enc, expires_at < now() as expired, claimed_by is not null as opened from invites where invited_by = ${user.id} and kind = 'patient' and used_at is null and cancelled_at is null order by created_at`;
   const oura = await states(sql, links.filter((row) => !row.stopped_at).map((row) => row.patient_id));
   return {
     // Once they stop, nothing about them is shown but the name the therapist typed.
     patients: links.map((row) => ({ id: row.id, name: decrypt(row.name_enc), stopped: Boolean(row.stopped_at), ...(row.stopped_at ? {} : { oura: oura.get(row.patient_id) }) })),
-    waiting: waiting.map((row) => ({ id: row.id, name: decrypt(row.name_enc), expired: row.expired })),
+    waiting: waiting.map((row) => ({ id: row.id, name: decrypt(row.name_enc), expired: row.expired, opened: row.opened })),
   };
 }
 

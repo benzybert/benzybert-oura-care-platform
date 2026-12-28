@@ -16,7 +16,7 @@ function draw({ focus = false, problem = '' } = {}) {
   $('sheet').classList.toggle('wide', nights.length > 0);
   say('');
   show(view, [
-    heading('My nights'),
+    heading(me.therapist && state === 'none' && !nights.length ? 'Connect your own ring' : 'My nights'), // the words of the row on the home page
     element('p', { class: 'sub' }, nights.length ? latestNight(nights) : connected ? 'No nights yet. They show up after your ring syncs.' : 'HRV, heart rate and sleep from your Oura ring, night by night.'),
     warning && element('p', { class: 'warn' }, warning),
     !connected && element('div', { class: 'stack' }, button('Connect Oura', connect)),
@@ -26,7 +26,7 @@ function draw({ focus = false, problem = '' } = {}) {
 }
 
 const me = await signedIn().catch((error) => { say(explain(error)); throw error; });
-if (!me.therapist && !me.patient) location.replace('/home');
+if (!me.therapist && !me.patient && me.oura.state === 'none') location.replace('/home');
 else try {
   mine = await get('/api/oura');
   const back = new URLSearchParams(location.search).has('oura');

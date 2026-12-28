@@ -1,6 +1,11 @@
 /* A list of people and the personal links still waiting: the therapist's patients, and the admin's therapists. */
-import { button, element, heading, linkTo } from './dom.mjs';
+import { button, element, heading, isToday, linkTo, nightDate } from './dom.mjs';
 import { explain, post } from './server.mjs';
+
+/* How far somebody who joined has come, in words. */
+const latest = (last) => (isToday(last) ? 'Last night is in' : `Latest night: ${nightDate(last)}`);
+export const patientState = ({ stopped, oura }) => (stopped ? 'Stopped sharing' : oura.state === 'none' ? 'Joined. Oura not connected yet' : oura.state === 'again' ? 'Oura has to be connected again' : oura.lastNight ? latest(oura.lastNight) : 'Oura connected, no nights yet');
+export const inviteState = ({ expired, opened }) => (expired ? 'Link expired' : opened ? 'Opened the link, not joined yet' : 'Invited, not joined yet');
 
 /* A finished link, alone on the screen, with the ways to pass it on. The person who made it sends it: the server sends nothing. */
 export function linkScreen({ name, link, days }, { say, done }) {
@@ -30,7 +35,7 @@ export function inviteForm({ kind, label, hint, done, cancel, say }) {
 export function waitingRow(row, { made, changed, say }) {
   const act = (work) => async (event) => { const pressed = event.currentTarget; pressed.disabled = true; say(''); try { await work(); } catch (error) { pressed.disabled = false; say(explain(error)); } };
   return element('li', { class: 'rule' },
-    element('span', { class: 'name' }, row.name, element('small', {}, row.expired ? 'Link expired' : 'Invited, not joined yet')),
+    element('span', { class: 'name' }, row.name, element('small', {}, inviteState(row))),
     element('span', { class: 'buttons' },
       button('New link', act(async () => made({ name: row.name, ...await post('/api/invites', { action: 'renew', id: row.id }) })), 'pill', { 'aria-label': `New link for ${row.name}` }),
       button('Cancel', act(async () => { await post('/api/invites', { action: 'cancel', id: row.id }); await changed(`The link for ${row.name} doesn’t work anymore.`); }), 'textlink', { 'aria-label': `Cancel the link for ${row.name}` })));

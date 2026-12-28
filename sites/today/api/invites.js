@@ -53,6 +53,8 @@ async function accept(context) {
     } else {
       // They agreed to the text on their screen, so it has to be the current one.
       if (body.agreement !== agreement.version) throw new HttpError(409, 'agreement_changed');
+      const [inviter] = await tx`select is_therapist or is_admin as works from users where id = ${invite.invited_by}`;
+      if (!inviter.works) throw new HttpError(404, 'invite_gone'); // removed by the admin meanwhile
       const [link] = await tx`
         insert into care_links (therapist_id, patient_id, name_enc, agreement) values (${invite.invited_by}, ${user.id}, ${invite.name_enc}, ${agreement.version})
         on conflict (therapist_id, patient_id) where stopped_at is null do update set name_enc = excluded.name_enc, agreement = excluded.agreement, agreed_at = now()
@@ -99,12 +101,4 @@ async function cancel(context) {
   await audit(sql, user.id, 'cancelled_invite', invite.id);
 }
 
-/* The admin's list: therapists who joined, and links still waiting. */
-async function therapists(context) {
-  const user = await requireAdmin(context), { sql } = context;
-  const joined = await sql`select id, name_enc from users where clinic_id = ${user.clinicId} and is_therapist order by created_at`;
-  const waiting = await sql`select id, name_enc, expires_at < now() as expired from invites where invited_by = ${user.id} and kind = 'therapist' and used_at is null and cancelled_at is null order by created_at`;
-  return { joined: joined.map((row) => ({ id: row.id, name: decrypt(row.name_enc) })), waiting: waiting.map((row) => ({ id: row.id, name: decrypt(row.name_enc), expired: row.expired })) };
-}
-
-module.exports = endpoint({ get: { mine, therapists }, post: { look, take, accept, create, renew, cancel } });
+module.exports = endpoint({ get: { mine }, post: { look, take, accept, create, renew, cancel } });

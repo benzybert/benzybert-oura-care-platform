@@ -4,6 +4,12 @@ import { explain, logOut, post, signedIn } from './server.mjs';
 const view = $('view'), say = (text) => { $('status').textContent = text; };
 const door = (name, line, href) => element('li', { class: 'rule' }, element('span', { class: 'name' }, name, element('small', {}, line)), linkTo('Open', href, 'pill', { 'aria-label': `Open ${name}` }));
 
+/* The person's own ring. First for a patient; last for whoever works here, who came for other people. */
+function ringDoor({ therapist, oura: { state } }) {
+  if (therapist && state === 'none') return element('li', { class: 'rule' }, element('span', { class: 'name' }, 'Connect your own ring', element('small', {}, 'To see your own nights')), linkTo('Connect', '/nights', 'pill', { 'aria-label': 'Connect your own ring' }));
+  return door('My nights', { connected: therapist ? 'From your own Oura ring' : 'From your Oura ring', again: 'Oura has to be connected again', none: 'Connect your Oura ring' }[state], '/nights');
+}
+
 /* Who sees my nights, with a question before it stops: agreeing again needs a new link. */
 function sharingRow(link) {
   const row = element('li', { class: 'rule' });
@@ -24,10 +30,11 @@ async function draw(focus) {
   const me = await signedIn();
   if (me.patient && !me.onboarded) return location.replace('/onboarding');
   const doors = [
-    (me.therapist || me.patient) && door('My nights', { connected: 'From your Oura ring', again: 'Oura has to be connected again', none: 'Connect your Oura ring' }[me.oura.state], '/nights'),
+    me.admin && door('Manage', 'Who joined, and what is switched on', '/manage'),
+    !me.therapist && (me.patient || me.oura.state !== 'none') && ringDoor(me),
     me.therapist && door('Patients', 'Who joined, and new invites', '/patients'),
-    me.therapist && door('Message rules', 'Who gets a WhatsApp, and when', '/messages'),
-    me.admin && door('Therapists', 'Who works here, and new invites', '/therapists'),
+    me.therapist && me.features.includes('message_rules') && door('Message rules', 'Who gets a WhatsApp, and when', '/messages'),
+    me.therapist && ringDoor(me),
   ].filter(Boolean);
   show(view, [
     heading(`Hello, ${me.name.split(' ')[0]}`),
