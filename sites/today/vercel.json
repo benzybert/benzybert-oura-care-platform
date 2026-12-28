@@ -9,6 +9,6 @@
       { "key": "X-Content-Type-Options", "value": "nosniff" },
       { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
     ] },
-    { "source": "/(login|onboarding|messages|invite|home|nights|patients|manage)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }] }
+    { "source": "/(login|onboarding|messages|invite|home|nights|patients|manage|demo)", "headers": [{ "key": "X-Frame-Options", "value": "DENY" }] }
   ]
 }
