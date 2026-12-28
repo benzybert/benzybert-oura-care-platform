@@ -8,8 +8,9 @@ export const patientState = ({ stopped, oura }) => (stopped ? 'Stopped sharing' 
 export const inviteState = ({ expired, opened }) => (expired ? 'Link expired' : opened ? 'Opened the link, not joined yet' : 'Invited, not joined yet');
 
 /* A finished link, alone on the screen, with the ways to pass it on. The person who made it sends it: the server sends nothing. */
-export function linkScreen({ name, link, days }, { say, done }) {
-  const text = `I’m inviting you to today. Open this link to join: ${link}`;
+export function linkScreen({ name, kind, from, link, days }, { say, done }) {
+  // A patient reads Hebrew first, like the page the link opens. The marks around the name keep the line in order.
+  const text = kind === 'patient' ? `שלום, זו הזמנה אישית מ־\u2068${from}\u2069 להצטרף ל־today.\nלפתיחת ההזמנה:\n${link}` : `I’m inviting you to today. Open this link to join: ${link}`;
   return [heading(`Send this link to ${name}`), element('section', { class: 'box' },
     element('p', { class: 'link' }, link),
     element('div', { class: 'buttons' },

@@ -31,13 +31,15 @@ async function look({ body, sql }) {
 /* Already signed in when the link was opened. */
 async function take(context) {
   const user = await requireUser(context), { body, sql } = context;
-  if (!await claim(sql, tokenOf(body), user.id)) throw new HttpError(404, 'invite_gone');
+  const hash = tokenOf(body);
+  if (await claim(sql, hash, user.id)) return;
+  throw (await find(sql, hash))?.invited_by === user.id ? new HttpError(409, 'own_invite') : new HttpError(404, 'invite_gone');
 }
 
 /* The link this person opened and hasn't answered yet. */
 async function mine(context) {
   const user = await requireUser(context), { sql } = context;
-  const [invite] = await sql`select * from invites where claimed_by = ${user.id} and ${open(sql)} order by created_at desc limit 1`;
+  const [invite] = await sql`select * from invites where claimed_by = ${user.id} and invited_by <> ${user.id} and ${open(sql)} order by created_at desc limit 1`;
   if (!invite) throw new HttpError(404, 'invite_gone');
   return shown(sql, invite);
 }
@@ -47,16 +49,17 @@ async function accept(context) {
   return sql.begin(async (tx) => {
     const [invite] = await tx`select * from invites where id = ${inviteId} and claimed_by = ${user.id} and ${open(tx)} for update`;
     if (!invite) throw new HttpError(404, 'invite_gone');
+    if (invite.invited_by === user.id) throw new HttpError(409, 'own_invite');
     if (invite.kind === 'therapist') {
       await tx`update users set is_therapist = true where id = ${user.id}`;
       await audit(tx, user.id, 'therapist_joined', invite.id);
     } else {
       // They agreed to the text on their screen, so it has to be the current one.
-      if (body.agreement !== agreement.version) throw new HttpError(409, 'agreement_changed');
+      if (!Object.values(agreement).some((text) => text.version === body.agreement)) throw new HttpError(409, 'agreement_changed');
       const [inviter] = await tx`select is_therapist or is_admin as works from users where id = ${invite.invited_by}`;
       if (!inviter.works) throw new HttpError(404, 'invite_gone'); // removed by the admin meanwhile
       const [link] = await tx`
-        insert into care_links (therapist_id, patient_id, name_enc, agreement) values (${invite.invited_by}, ${user.id}, ${invite.name_enc}, ${agreement.version})
+        insert into care_links (therapist_id, patient_id, name_enc, agreement) values (${invite.invited_by}, ${user.id}, ${invite.name_enc}, ${body.agreement})
         on conflict (therapist_id, patient_id) where stopped_at is null do update set name_enc = excluded.name_enc, agreement = excluded.agreement, agreed_at = now()
         returning id`;
       await audit(tx, user.id, 'agreed_to_share', link.id);
@@ -77,7 +80,7 @@ async function create(context) {
     insert into invites (kind, clinic_id, invited_by, name_enc, token_hash, expires_at)
     values (${body.kind}, ${user.clinicId}, ${user.id}, ${encrypt(name)}, ${hashToken(token)}, now() + ${`${DAYS} days`}::interval) returning id`;
   await audit(sql, user.id, `invited_${body.kind}`, invite.id);
-  return { id: invite.id, link: address(token), days: DAYS };
+  return { id: invite.id, kind: body.kind, from: user.name, link: address(token), days: DAYS };
 }
 
 /* A new secret for the same invite: the old link stops working. */
@@ -91,7 +94,7 @@ async function renew(context) {
     where id = ${inviteId} and used_at is null and cancelled_at is null returning id`;
   if (!invite) throw new HttpError(404, 'not_found');
   await audit(sql, user.id, 'renewed_invite', invite.id);
-  return { id: invite.id, link: address(token), days: DAYS };
+  return { id: invite.id, kind: own.kind, from: user.name, link: address(token), days: DAYS };
 }
 
 async function cancel(context) {

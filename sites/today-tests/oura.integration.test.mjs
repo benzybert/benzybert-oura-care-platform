@@ -19,7 +19,7 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     const browser = world.browser(who), { data: made } = await from.post('/api/invites', { action: 'create', kind, name });
     await browser.signIn(world.tokenIn(made.link));
     const { data } = await browser.get('/api/invites?action=mine');
-    await browser.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.version });
+    await browser.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.he.version });
     return browser;
   };
   const connect = async (browser, code = world.oura.approve()) => {
@@ -215,21 +215,12 @@ describe.skipIf(!canRun)('Oura on the server (real database)', () => {
     expect((await pat.get('/api/me')).data.patient).toBe(true);
   });
 
-  it('lets the admin be their own patient', async () => {
-    const accept = async (kind) => {
-      const { data: made } = await owner.post('/api/invites', { action: 'create', kind, name: 'Me' });
-      expect((await owner.post('/api/invites', { action: 'take', token: world.tokenIn(made.link) })).status).toBe(200);
-      const { data } = await owner.get('/api/invites?action=mine');
-      return owner.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.version });
-    };
-    expect((await accept('patient')).data).toEqual({ kind: 'patient' });
+  it('gives the admin their own nights, without being anyone’s patient', async () => {
     expect((await connect(owner)).status).toBe(200);
-    expect((await owner.get('/api/me')).data).toMatchObject({ admin: true, therapist: true, patient: true, oura: { state: 'connected' }, sharing: [{ name: 'Olive Owner' }] });
-    const mine = await linkId(owner);
-    expect((await open(owner, mine)).data.nights).toHaveLength(60);
-    expect((await open(owner)).status).toBe(404); // still not another therapist's patient
-    expect((await owner.post('/api/patients', { action: 'stop', id: mine })).status).toBe(200);
-    expect((await open(owner, mine)).status).toBe(404);
+    expect((await own(owner)).nights).toHaveLength(60);
+    expect((await owner.get('/api/me')).data).toMatchObject({ admin: true, therapist: true, patient: false, oura: { state: 'connected' }, sharing: [] });
+    expect((await open(owner)).status).toBe(404); // and still not another therapist's patient
+    expect((await owner.post('/api/oura', { action: 'disconnect' })).status).toBe(200);
   });
 
   it('writes why Google or Oura refused, in one word and nothing personal', async () => {
