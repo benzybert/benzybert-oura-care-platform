@@ -115,4 +115,9 @@ module.exports = {
       primary key (clinic_id, feature)
     );
   `,
+  '005-businesses': `
+    -- A business is a clinic with a type (businesses.mjs). gets: the numbers and parts the admin ticked for it.
+    -- The admin's own clinic has no type, and gets everything.
+    alter table clinics add column type text, add column gets text[];
+  `,
 };

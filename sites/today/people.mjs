@@ -20,7 +20,7 @@ export function linkScreen({ name, kind, from, link, days }, { say, done }) {
   element('div', { class: 'stack' }, button('Done', done, 'cta light'))];
 }
 
-export function inviteForm({ kind, label, hint, done, cancel, say }) {
+export function inviteForm({ kind, business, label, hint, done, cancel, say }) {
   const input = element('input', { class: 'control', type: 'text', maxlength: '60', autocomplete: 'off', required: true });
   const send = element('button', { class: 'cta', type: 'submit' }, 'Create link');
   return element('form', { class: 'box', novalidate: true, onsubmit: async (event) => {
@@ -28,7 +28,7 @@ export function inviteForm({ kind, label, hint, done, cancel, say }) {
     const name = input.value.trim();
     if (!name) { input.setAttribute('aria-invalid', 'true'); input.focus(); return say('Write a name first.'); }
     send.disabled = true; say('');
-    try { done({ name, ...await post('/api/invites', { action: 'create', kind, name }) }); } catch (error) { send.disabled = false; say(explain(error)); }
+    try { done({ name, ...await post('/api/invites', { action: 'create', kind, name, business }) }); } catch (error) { send.disabled = false; say(explain(error)); }
   } }, element('label', { class: 'field' }, label, input, element('small', {}, hint)), send, button('Cancel', cancel, 'textlink'));
 }
 

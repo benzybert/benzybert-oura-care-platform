@@ -15,7 +15,7 @@ The goal: a clinic gives a patient a home-practice plan, the patient does it in 
 | One agreement per patient and therapist, which the patient can stop at any time | A yes for anything other than nights: practice, ratings, what the patient writes |
 | Oura: five numbers a night. The patient sees them in "My nights", the therapist on the patient's page | A plan, home practice, visits, the one page before a visit |
 | Message rules and limits, saved. Nothing is sent | Sending |
-| `clinic_id` on people, invites and message settings, but one clinic in practice | A second clinic, feature flags, clinic settings, program templates |
+| Businesses: the admin marks which numbers and parts each one gets, starting from its kind | Clinic settings (logo, words), program templates, the modules in section 3 |
 
 ## 1. The flow
 
