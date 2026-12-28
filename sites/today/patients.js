@@ -1,12 +1,10 @@
 /* A therapist's patients: the list, new invites, and one patient's nights (/patients#<link id>). */
-import { $, button, element, heading, isToday, nightDate, linkTo, show } from './dom.mjs';
+import { $, button, element, heading, linkTo, show } from './dom.mjs';
 import { explain, get, post, signedIn } from './server.mjs';
-import { inviteForm, linkScreen, waitingRow } from './people.mjs';
+import { inviteForm, linkScreen, patientState, waitingRow } from './people.mjs';
 import { latestNight, nightsView } from './nights-view.mjs';
 
 const view = $('view'), say = (text) => { $('status').textContent = text; };
-const latest = (last) => (isToday(last) ? 'Last night is in' : `Latest night: ${nightDate(last)}`);
-const state = ({ stopped, oura }) => (stopped ? 'Stopped sharing' : oura.state === 'none' ? 'Joined. Oura not connected yet' : oura.state === 'again' ? 'Oura has to be connected again' : oura.lastNight ? latest(oura.lastNight) : 'Oura connected, no nights yet');
 
 /* ---- the list ---- */
 async function list({ message = '', link = null, inviting = false, focus = true } = {}) {
@@ -25,7 +23,7 @@ async function list({ message = '', link = null, inviting = false, focus = true 
     element('p', { class: 'sub' }, 'Only you see the names you write here.'),
     patients.length + waiting.length === 0 && element('p', { class: 'note' }, 'Nobody yet. Invite your first patient.'),
     patients.length + waiting.length > 0 && element('ul', { class: 'services' },
-      ...patients.map((row) => element('li', { class: 'rule' }, element('span', { class: 'name' }, row.name, element('small', {}, state(row))),
+      ...patients.map((row) => element('li', { class: 'rule' }, element('span', { class: 'name' }, row.name, element('small', {}, patientState(row))),
         !row.stopped && linkTo('Open', `#${row.id}`, 'pill', { 'aria-label': `Open ${row.name}` }))),
       ...waiting.map((row) => waitingRow(row, { say, made: (made) => again({ link: made }), changed: (text) => again({ message: text }) }))),
     element('div', { class: 'stack' }, button('Invite a patient', () => again({ inviting: true }))),

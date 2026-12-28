@@ -26,7 +26,7 @@ function draw({ focus = false, problem = '' } = {}) {
 }
 
 const me = await signedIn().catch((error) => { say(explain(error)); throw error; });
-if (!me.therapist && !me.patient) location.replace('/home');
+if (!me.therapist && !me.patient && me.oura.state === 'none') location.replace('/home');
 else try {
   mine = await get('/api/oura');
   const back = new URLSearchParams(location.search).has('oura');

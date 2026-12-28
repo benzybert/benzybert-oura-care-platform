@@ -103,4 +103,16 @@ module.exports = {
       primary key (user_id, day)
     );
   `,
+  // 003 is taken by "003-bed-times", in a pull request that is still open.
+  '004-features': `
+    -- What the admin switched. No row: the feature's usual state, in features.js.
+    create table features (
+      clinic_id uuid not null references clinics (id) on delete cascade,
+      feature text not null,
+      state text not null check (state in ('off', 'admin', 'everyone')),
+      updated_by uuid,
+      updated_at timestamptz not null default now(),
+      primary key (clinic_id, feature)
+    );
+  `,
 };

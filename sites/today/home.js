@@ -24,10 +24,10 @@ async function draw(focus) {
   const me = await signedIn();
   if (me.patient && !me.onboarded) return location.replace('/onboarding');
   const doors = [
-    (me.therapist || me.patient) && door('My nights', { connected: 'From your Oura ring', again: 'Oura has to be connected again', none: 'Connect your Oura ring' }[me.oura.state], '/nights'),
+    (me.therapist || me.patient || me.oura.state !== 'none') && door('My nights', { connected: 'From your Oura ring', again: 'Oura has to be connected again', none: 'Connect your Oura ring' }[me.oura.state], '/nights'),
     me.therapist && door('Patients', 'Who joined, and new invites', '/patients'),
-    me.therapist && door('Message rules', 'Who gets a WhatsApp, and when', '/messages'),
-    me.admin && door('Therapists', 'Who works here, and new invites', '/therapists'),
+    me.therapist && me.features.includes('message_rules') && door('Message rules', 'Who gets a WhatsApp, and when', '/messages'),
+    me.admin && door('Manage', 'Who joined, and what is switched on', '/manage'),
   ].filter(Boolean);
   show(view, [
     heading(`Hello, ${me.name.split(' ')[0]}`),

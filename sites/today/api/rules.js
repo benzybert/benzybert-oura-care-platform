@@ -1,17 +1,24 @@
 // A therapist's own message rules. The same file that tests a rule in the page checks it here.
+const { requireFeature } = require('./_lib/features');
 const { HttpError, endpoint, id } = require('./_lib/http');
 const { audit, requireTherapist } = require('./_lib/session');
+
+async function writer(context) {
+  const user = await requireTherapist(context);
+  await requireFeature(context.sql, user, 'message_rules');
+  return user;
+}
 
 const MAX_RULES = 30;
 
 async function list(context) {
-  const user = await requireTherapist(context);
+  const user = await writer(context);
   const rows = await context.sql`select id, rule from rules where therapist_id = ${user.id} order by created_at, id`;
   return { rules: rows };
 }
 
 async function save(context) {
-  const user = await requireTherapist(context), { body, sql } = context, { ruleProblems } = await import('../rules.mjs');
+  const user = await writer(context), { body, sql } = context, { ruleProblems } = await import('../rules.mjs');
   if (ruleProblems(body.rule).length) throw new HttpError(400, 'bad_rule');
   const { trigger, conditions, recipients, channel, message } = body.rule;
   const rule = { trigger, recipients, channel, message, conditions: conditions.map(({ measure, comparison, value, nights }) => ({ measure, comparison, value: Number.isFinite(value) ? value : null, nights })) };
@@ -29,7 +36,7 @@ async function save(context) {
 }
 
 async function remove(context) {
-  const user = await requireTherapist(context), { body, sql } = context;
+  const user = await writer(context), { body, sql } = context;
   const [row] = await sql`delete from rules where id = ${id(body.id)} and therapist_id = ${user.id} returning id`;
   if (!row) throw new HttpError(404, 'not_found');
   await audit(sql, user.id, 'deleted_rule', row.id);

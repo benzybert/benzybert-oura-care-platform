@@ -17,7 +17,7 @@ for (const button of document.querySelectorAll('[data-request]')) {
   if (asked().includes(service)) done();
   button.addEventListener('click', async () => {
     button.disabled = true; say('');
-    try { await post('/api/request', { service }); localStorage.setItem(REQUESTED, JSON.stringify([...asked(), service])); done(); } catch {
+    try { await post('/api/request', { action: 'request', service }); localStorage.setItem(REQUESTED, JSON.stringify([...asked(), service])); done(); } catch {
       button.disabled = false; say('The request didn’t go through. Please try again.');
     }
   });
@@ -34,5 +34,8 @@ try {
   }
   if (!me.patient || me.onboarded) location.replace(state ? '/nights?oura' : '/home');
   else if (me.oura.state === 'connected') await leave('/nights').catch(() => location.replace('/nights')); // home brings them back here to save it
-  else { $('connect').hidden = false; say(state ? explain({ code: 'oura_failed' }) : ''); }
+  else {
+    if (me.features.includes('other_devices')) for (const later of document.querySelectorAll('.later-devices')) later.hidden = false;
+    $('connect').hidden = false; say(state ? explain({ code: 'oura_failed' }) : '');
+  }
 } catch (error) { say(explain(error)); }

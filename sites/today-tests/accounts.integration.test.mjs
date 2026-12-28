@@ -140,10 +140,10 @@ describe.skipIf(!canRun)('accounts, invites and agreement (real database)', () =
 
   it('keeps each role to its own doors', async () => {
     const nobody = world.browser(QUINN);
-    const doors = ['/api/patients', '/api/rules', '/api/settings', '/api/invites?action=therapists', '/api/invites?action=mine'];
+    const doors = ['/api/patients', '/api/rules', '/api/settings', '/api/manage', '/api/invites?action=mine'];
     for (const door of doors) expect((await nobody.get(door)).status, door).toBe(401);
     for (const door of doors.slice(0, 4)) expect((await pat.get(door)).status, door).toBe(403);
-    expect((await dana.get('/api/invites?action=therapists')).status).toBe(403);
+    expect((await dana.get('/api/manage')).status).toBe(403);
     expect((await dana.post('/api/invites', { action: 'create', kind: 'therapist', name: 'Friend' })).status).toBe(403);
     expect((await pat.post('/api/invites', { action: 'create', kind: 'patient', name: 'P' })).status).toBe(403);
     expect((await dana.post('/api/settings', { action: 'save', settings: { on: true, quietFrom: 0, quietTo: 0, maxPerDay: 5 } })).status).toBe(403);
