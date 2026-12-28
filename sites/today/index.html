@@ -151,13 +151,18 @@
   <div class="container privacy-grid">
     <div class="privacy-copy">
       <h2 id="h-privacy">Consent comes before data.</h2>
-      <p class="lead">Each audience is a separate yes. Nothing is shared until you give it.</p>
+      <p class="lead">No therapist sees your nights until you say yes.</p>
+      <!-- Only what the code does today (api/_lib, api/patients.js, api/oura.js). Change a line here together with the code
+           behind it, and never add a certificate or an approval that today itself does not hold. -->
       <dl class="rules">
-        <div style="--c: var(--c-sleep)"><dt class="num">0</dt><dd>shared by default</dd></div>
-        <div style="--c: var(--c-heart)"><dt class="num">3</dt><dd>separate consents</dd></div>
-        <div style="--c: var(--c-move)"><dt class="num">5</dt><dd>people at least before an organization sees an average</dd></div>
-        <div style="--c: var(--c-labs)"><dt class="num">90</dt><dd>days at most in a shared link</dd></div>
+        <div style="--c: var(--c-sleep)"><dt>You read it first</dt><dd>Before you agree, you see exactly what your therapist will see.</dd></div>
+        <div style="--c: var(--c-heart)"><dt>Stop at any time</dt><dd>Your therapist’s access ends right away.</dd></div>
+        <div style="--c: var(--c-move)"><dt>Every visit is recorded</dt><dd>When a therapist opens your nights, we keep a record of who and when.</dd></div>
+        <div style="--c: var(--c-labs)"><dt>No passwords here</dt><dd>You sign in on Google’s page and connect Oura on Oura’s page. We never see either password.</dd></div>
+        <div style="--c: var(--c-meds)"><dt>Encrypted</dt><dd>Your connection to us is encrypted. Your name, your email and the keys to your Oura account are encrypted again where we store them.</dd></div>
+        <div style="--c: var(--c-sleep)"><dt>Only what we need</dt><dd>From Oura we store only the nightly numbers we show you.</dd></div>
       </dl>
+      <p class="fine runs-on">today runs on the infrastructure of companies with ISO 27001: <a href="https://vercel.com/docs/security/compliance">Vercel</a>, and <a href="https://neon.com/docs/security/compliance">Neon</a>, which is covered by the certificate of its owner, Databricks. The certificates are theirs, not today’s.</p>
     </div>
   </div>
 </section>
