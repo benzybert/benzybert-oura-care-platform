@@ -75,10 +75,11 @@
     const f = y < L.story.top ? 0 : y > L.story.top + L.story.h ? 1 : smooth(clamp((q - 0.78) / 0.17));
     // geometry anchors: [y, name, intensity]
     const fiveCover = L.five.top + vh * 0.12, fiveEnd = L.five.top + L.five.h - vh * 1.12;
+    const behindText = W < 820 ? 0.25 : 0.9; // on a phone the ring sits behind the privacy text
     const anchors = [
       [L.hero.top, 'hero', 1], [fiveCover, 'hero', 1], [Math.max(fiveCover + 1, fiveEnd), 'story', 0.9],
-      [L.cases.top + vh * 0.2, 'story', 0.9], [L.cases.top + L.cases.h - vh * 1.1, 'privacy', 0.9],
-      [L.finale.top - vh * 0.2, 'privacy', 0.9], [L.finale.top + vh * 0.5, 'finale', 0.6],
+      [L.cases.top + vh * 0.2, 'story', 0.9], [L.cases.top + L.cases.h - vh * 1.1, 'privacy', behindText],
+      [L.finale.top - vh * 0.2, 'privacy', behindText], [L.finale.top + vh * 0.5, 'finale', 0.6],
     ];
     let a = anchors[0], b = anchors[anchors.length - 1];
     for (let i = 0; i < anchors.length - 1; i++) if (y >= anchors[i][0] && y <= anchors[i + 1][0]) { a = anchors[i]; b = anchors[i + 1]; break; }
