@@ -12,7 +12,7 @@ describe.skipIf(!canRun)('the admin’s page (real database)', () => {
   const invite = async (from, kind, name) => world.tokenIn((await from.post('/api/invites', { action: 'create', kind, name })).data.link);
   const accept = async (browser) => {
     const { data } = await browser.get('/api/invites?action=mine');
-    return browser.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.version });
+    return browser.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.he.version });
   };
   const join = async (from, kind, name, id) => { const browser = world.browser(person(id, name)); await browser.signIn(await invite(from, kind, name)); await accept(browser); return browser; };
   const connect = async (browser, sleep) => {

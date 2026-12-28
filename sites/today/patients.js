@@ -70,4 +70,10 @@ async function go(focus) {
 }
 const me = await signedIn().catch((error) => { say(explain(error)); throw error; });
 if (!me.therapist) location.replace('/home');
-else { addEventListener('hashchange', () => go(true)); await go(false); }
+else {
+  addEventListener('hashchange', () => go(true));
+  if (new URLSearchParams(location.search).has('invite')) { // a therapist who just joined: straight to their first patient
+    history.replaceState(null, '', '/patients');
+    await list({ inviting: true });
+  } else await go(false);
+}

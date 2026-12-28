@@ -11,18 +11,22 @@ describe('the agreement and the kinds of business', () => {
     expect(agreement.MEASURES).toEqual(MEASURE_IDS);
   });
 
-  it('names only what the business gets, and its version says what that was', () => {
-    const all = agreement.agreementFor(MEASURE_IDS), two = agreement.agreementFor(['sleepHours', 'hrv', 'bloodPressure']);
-    expect(all.sees[0]).toBe('Five numbers for each night: HRV, lowest heart rate, hours of sleep, sleep score and readiness score.');
-    expect(agreement.covered(all.version)).toEqual(MEASURE_IDS); // fails when the date changes and COVERS wasn't updated
-    expect(two.sees[0]).toBe('Two numbers for each night: HRV and hours of sleep.');
-    expect(agreement.agreementFor(['hrv']).sees[0]).toBe('One number for each night: HRV.');
-    expect(agreement.covered(two.version)).toEqual(['hrv', 'sleepHours']);
-    expect(two.version).not.toBe(all.version);
+  it('names only what the business gets, in both languages, and its version says what that was', () => {
+    const all = agreement.agreementFor(MEASURE_IDS), two = agreement.agreementFor(['sleepHours', 'hrv', 'bloodPressure']), one = agreement.agreementFor(['hrv']);
+    expect(all.en.sees[0]).toBe('Five numbers for each night: HRV, lowest heart rate, hours of sleep, sleep score and readiness score.');
+    expect(all.he.sees[0]).toBe('חמישה מספרים לכל לילה: שונות קצב הלב (HRV), הדופק הנמוך ביותר, שעות השינה, ציון השינה וציון המוכנות (Readiness).');
+    expect(two.en.sees[0]).toBe('Two numbers for each night: HRV and hours of sleep.');
+    expect(two.he.sees[0]).toBe('שני מספרים לכל לילה: שונות קצב הלב (HRV) ושעות השינה.');
+    expect([one.en.sees[0], one.he.sees[0]]).toEqual(['One number for each night: HRV.', 'מספר אחד לכל לילה: שונות קצב הלב (HRV).']);
+    for (const language of ['he', 'en']) {
+      expect(agreement.covered(all[language].version)).toEqual(MEASURE_IDS); // fails when a date changes and COVERS wasn't updated
+      expect(agreement.covered(two[language].version)).toEqual(['hrv', 'sleepHours']);
+    }
+    expect(new Set([all, two].flatMap(({ he, en }) => [he.version, en.version])).size).toBe(4);
   });
 
   it('covers nothing when the version is unknown or broken', () => {
-    for (const version of ['2020-01-01', '2020-01-01:hrv', '2026-12-25:', '2026-12-25:weight', '', null, 'constructor']) expect(agreement.covered(version)).toEqual([]);
+    for (const version of ['2020-01-01', '2020-01-01:hrv', '2026-12-25:', '2026-12-25:weight', '2026-12-28', '2026-12-28-he:', '', null, 'constructor']) expect(agreement.covered(version)).toEqual([]);
   });
 
   it('starts every kind with numbers that exist, and never lists one of them as missing', () => {

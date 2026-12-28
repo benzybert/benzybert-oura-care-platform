@@ -13,7 +13,7 @@ describe.skipIf(!canRun)('what each business gets (real database)', () => {
   const invite = async (from, kind, name, business) => world.tokenIn((await from.post('/api/invites', { action: 'create', kind, name, business })).data.link);
   const accept = async (browser) => {
     const { data } = await browser.get('/api/invites?action=mine');
-    return browser.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.version });
+    return browser.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement?.he.version });
   };
   const join = async (from, kind, name, id, business) => { const browser = world.browser(person(id, name)); await browser.signIn(await invite(from, kind, name, business)); expect((await accept(browser)).status).toBe(200); return browser; };
   const connect = async (browser) => {
@@ -70,7 +70,7 @@ describe.skipIf(!canRun)('what each business gets (real database)', () => {
 
     const again = await invite(dana, 'patient', 'Pat');
     await pat.post('/api/invites', { action: 'take', token: again });
-    expect((await pat.get('/api/invites?action=mine')).data.agreement.sees[0]).toBe('Four numbers for each night: HRV, lowest heart rate, hours of sleep and sleep score.');
+    expect((await pat.get('/api/invites?action=mine')).data.agreement.en.sees[0]).toBe('Four numbers for each night: HRV, lowest heart rate, hours of sleep and sleep score.');
     expect((await accept(pat)).status).toBe(200);
     view = await seen(dana, 'Pat');
     expect([view.notAgreed, view.nights[0].hrv]).toEqual([[], 41]);
@@ -81,7 +81,7 @@ describe.skipIf(!canRun)('what each business gets (real database)', () => {
     await quinn.signIn(await invite(dana, 'patient', 'Quinn'));
     const { data } = await quinn.get('/api/invites?action=mine');
     await give('readinessScore', true);
-    expect((await quinn.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.version })).data).toEqual({ error: 'agreement_changed' });
+    expect((await quinn.post('/api/invites', { action: 'accept', id: data.id, agreement: data.agreement.en.version })).data).toEqual({ error: 'agreement_changed' });
     await give('readinessScore', false);
   });
 
@@ -126,9 +126,8 @@ describe.skipIf(!canRun)('what each business gets (real database)', () => {
     expect((await manage()).therapists.find((t) => t.name === 'Ron').business).toBe(clinic);
     expect((await seen(ron, 'Sam')).measures).toEqual((await business()).gets);
 
-    await owner.post('/api/invites', { action: 'take', token: await invite(owner, 'therapist', 'Me', clinic) });
-    await accept(owner);
+    expect((await owner.post('/api/invites', { action: 'take', token: await invite(owner, 'therapist', 'Me', clinic) })).data).toEqual({ error: 'own_invite' });
     await join(owner, 'patient', 'Tal', 'tal');
-    expect((await seen(owner, 'Tal')).measures).toEqual(MEASURE_IDS); // the admin never moves
+    expect((await seen(owner, 'Tal')).measures).toEqual(MEASURE_IDS);
   });
 });

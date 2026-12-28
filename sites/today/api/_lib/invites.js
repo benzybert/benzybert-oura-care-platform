@@ -4,7 +4,8 @@ const open = (sql) => sql`used_at is null and cancelled_at is null and expires_a
 
 const find = async (sql, tokenHash) => (await sql`select * from invites where token_hash = ${tokenHash} and ${open(sql)}`)[0] ?? null;
 
-/* The person who opened the link is signed in now. Until they agree, opening it again with another account moves it. */
-const claim = async (sql, tokenHash, userId) => (await sql`update invites set claimed_by = ${userId} where token_hash = ${tokenHash} and ${open(sql)} returning id`)[0] ?? null;
+/* The person who opened the link is signed in now. Until they agree, opening it again with another account moves it.
+   Whoever made the link can't take it: opening it to see how it looks must not use it up. */
+const claim = async (sql, tokenHash, userId) => (await sql`update invites set claimed_by = ${userId} where token_hash = ${tokenHash} and invited_by <> ${userId} and ${open(sql)} returning id`)[0] ?? null;
 
 module.exports = { open, find, claim };
