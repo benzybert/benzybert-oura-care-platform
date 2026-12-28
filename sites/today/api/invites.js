@@ -1,5 +1,6 @@
 // Personal links. The admin invites therapists, a therapist invites patients. A link works once, for 14 days.
-const agreement = require('./_lib/agreement');
+const { agreementFor } = require('./_lib/agreement');
+const { measuresOf } = require('./_lib/businesses');
 const config = require('./_lib/config');
 const { decrypt, encrypt, hashToken, randomToken } = require('./_lib/crypto');
 const { HttpError, endpoint, id } = require('./_lib/http');
@@ -15,10 +16,13 @@ const mayInvite = (context, kind) => {
 };
 const tokenOf = (body) => { if (typeof body.token !== 'string' || !body.token) throw new HttpError(404, 'invite_gone'); return hashToken(body.token); };
 
+/* The agreement names what the inviter's business gets right now. */
+const agreementOf = async (sql, clinicId) => agreementFor(await measuresOf(sql, clinicId));
+
 /* What the invited person sees. Never the name the therapist typed. */
 async function shown(sql, invite) {
-  const [by] = await sql`select name_enc from users where id = ${invite.invited_by}`;
-  return { id: invite.id, kind: invite.kind, from: decrypt(by.name_enc), ...(invite.kind === 'patient' ? { agreement } : {}) };
+  const [by] = await sql`select name_enc, clinic_id from users where id = ${invite.invited_by}`;
+  return { id: invite.id, kind: invite.kind, from: decrypt(by.name_enc), ...(invite.kind === 'patient' ? { agreement: await agreementOf(sql, by.clinic_id) } : {}) };
 }
 
 /* Before signing in: whoever holds the link sees who sent it and what it asks for. */
@@ -48,13 +52,15 @@ async function accept(context) {
     const [invite] = await tx`select * from invites where id = ${inviteId} and claimed_by = ${user.id} and ${open(tx)} for update`;
     if (!invite) throw new HttpError(404, 'invite_gone');
     if (invite.kind === 'therapist') {
-      await tx`update users set is_therapist = true where id = ${user.id}`;
+      // They work for the business that invited them. The admin stays where the switches are.
+      await tx`update users set is_therapist = true, clinic_id = case when is_admin then clinic_id else ${invite.clinic_id} end where id = ${user.id}`;
       await audit(tx, user.id, 'therapist_joined', invite.id);
     } else {
-      // They agreed to the text on their screen, so it has to be the current one.
-      if (body.agreement !== agreement.version) throw new HttpError(409, 'agreement_changed');
-      const [inviter] = await tx`select is_therapist or is_admin as works from users where id = ${invite.invited_by}`;
+      const [inviter] = await tx`select is_therapist or is_admin as works, clinic_id from users where id = ${invite.invited_by}`;
       if (!inviter.works) throw new HttpError(404, 'invite_gone'); // removed by the admin meanwhile
+      // They agreed to the text on their screen, so it has to be the current one.
+      const agreement = await agreementOf(tx, inviter.clinic_id);
+      if (body.agreement !== agreement.version) throw new HttpError(409, 'agreement_changed');
       const [link] = await tx`
         insert into care_links (therapist_id, patient_id, name_enc, agreement) values (${invite.invited_by}, ${user.id}, ${invite.name_enc}, ${agreement.version})
         on conflict (therapist_id, patient_id) where stopped_at is null do update set name_enc = excluded.name_enc, agreement = excluded.agreement, agreed_at = now()
@@ -70,12 +76,18 @@ async function create(context) {
   const { body, sql } = context, user = await mayInvite(context, body.kind);
   const name = typeof body.name === 'string' ? body.name.trim().replace(/\s+/g, ' ') : '';
   if (!name || name.length > 60) throw new HttpError(400, 'bad_name');
+  let clinicId = user.clinicId;
+  if (body.kind === 'therapist' && body.business !== undefined) {
+    const [business] = await sql`select id from clinics where id = ${id(body.business)} and type is not null`;
+    if (!business) throw new HttpError(404, 'not_found');
+    clinicId = business.id;
+  }
   const [{ count }] = await sql`select count(*)::int as count from invites where invited_by = ${user.id} and ${open(sql)}`;
   if (count >= MAX_OPEN) throw new HttpError(429, 'too_many');
   const token = randomToken();
   const [invite] = await sql`
     insert into invites (kind, clinic_id, invited_by, name_enc, token_hash, expires_at)
-    values (${body.kind}, ${user.clinicId}, ${user.id}, ${encrypt(name)}, ${hashToken(token)}, now() + ${`${DAYS} days`}::interval) returning id`;
+    values (${body.kind}, ${clinicId}, ${user.id}, ${encrypt(name)}, ${hashToken(token)}, now() + ${`${DAYS} days`}::interval) returning id`;
   await audit(sql, user.id, `invited_${body.kind}`, invite.id);
   return { id: invite.id, link: address(token), days: DAYS };
 }

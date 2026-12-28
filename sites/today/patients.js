@@ -2,6 +2,7 @@
 import { $, button, element, heading, linkTo, show } from './dom.mjs';
 import { explain, get, post, signedIn } from './server.mjs';
 import { inviteForm, linkScreen, patientState, waitingRow } from './people.mjs';
+import { MEASURES } from './rules.mjs';
 import { latestNight, nightsView } from './nights-view.mjs';
 
 const view = $('view'), say = (text) => { $('status').textContent = text; };
@@ -32,14 +33,15 @@ async function list({ message = '', link = null, inviting = false, focus = true 
 }
 
 /* ---- one patient ---- */
-function drawPatient({ name, oura, nights }, focus) {
+function drawPatient({ name, oura, nights, measures, notAgreed }, focus) {
   $('sheet').classList.toggle('wide', nights.length > 0);
   show(view, [
     heading(name),
     element('p', { class: 'sub' }, nights.length ? latestNight(nights) : oura.state === 'none' ? 'Oura isn’t connected yet.' : 'No nights yet.'),
     oura.state === 'again' && element('p', { class: 'warn' }, 'No new nights are arriving: Oura has to be connected again. They can do it in My nights.'),
     oura.state === 'none' && nights.length > 0 && element('p', { class: 'warn' }, 'No new nights are arriving: Oura was disconnected.'),
-    ...nightsView(nights, 'their'),
+    notAgreed.length > 0 && element('p', { class: 'warn' }, `${name} hasn’t agreed to share this yet: ${notAgreed.map((id) => MEASURES[id].label).join(', ')}. To ask, invite them again with a new link.`),
+    ...nightsView(nights, 'their', measures),
   ], focus);
 }
 async function patient(id) {

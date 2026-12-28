@@ -40,6 +40,7 @@ Rules for real sending:
 - The patient agreed first, and can stop at any time.
 - One message per rule per night, never twice: write the log row before sending.
 - The therapist gets one combined message, not one per patient. The preview tests one patient at a time and does not show this.
+- A rule reads only the numbers the therapist's business gets and that patient agreed to (`api/patients.js` does this for the page).
 - The switch, the limits and the agreement are checked again on the server at the moment of sending.
 - There is a clear way to reach a human.
 - It is never described as live monitoring: Oura data arrives after the ring syncs.

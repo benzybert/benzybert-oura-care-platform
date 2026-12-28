@@ -22,6 +22,6 @@ export async function logOut(next = '/') { await post('/api/auth', { action: 'lo
 
 export function explain(error) {
   if (error.code === 'signed_out') { location.replace('/login'); return ''; }
-  return { offline: 'No connection. Check your internet and try again.', not_configured: 'This isn’t connected yet. Nothing was sent.', oura_not_configured: 'Oura isn’t connected to today yet. Nothing was sent.', oura_failed: 'Oura didn’t connect. Try again, and leave the box for your daily data ticked.', too_many: 'That’s the most you can have. Remove one first.', bad_name: 'Write a name, up to 60 letters.', not_found: 'This has changed since you opened it. Reload the page.', invite_gone: 'This link doesn’t work anymore.', feature_off: 'This is switched off for now.' }[error.code]
+  return { offline: 'No connection. Check your internet and try again.', not_configured: 'This isn’t connected yet. Nothing was sent.', oura_not_configured: 'Oura isn’t connected to today yet. Nothing was sent.', oura_failed: 'Oura didn’t connect. Try again, and leave the box for your daily data ticked.', too_many: 'That’s the most you can have. Remove one first.', bad_name: 'Write a name, up to 60 letters.', not_found: 'This has changed since you opened it. Reload the page.', invite_gone: 'This link doesn’t work anymore.', feature_off: 'This is switched off for now.', measure_off: 'One of these numbers isn’t switched on for you.', last_number: 'Keep at least one number.' }[error.code]
     ?? 'That didn’t work. Please try again.';
 }

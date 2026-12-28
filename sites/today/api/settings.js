@@ -1,4 +1,4 @@
-// Messages for a clinic: on or off, quiet hours, most messages a day. The admin sets them, therapists read them.
+// Messages, for every business: on or off, quiet hours, most messages a day. The admin sets them, therapists read them.
 const { requireFeature } = require('./_lib/features');
 const { HttpError, endpoint } = require('./_lib/http');
 const { audit, requireAdmin, requireUser } = require('./_lib/session');
@@ -9,7 +9,7 @@ async function read(context) {
   const user = await requireUser(context);
   if (!user.isAdmin && !user.isTherapist) throw new HttpError(403, 'not_allowed');
   await requireFeature(context.sql, user, 'message_rules');
-  const [row] = await context.sql`select settings from message_settings where clinic_id = ${user.clinicId}`;
+  const [row] = await context.sql`select settings from message_settings where clinic_id in (select clinic_id from users where is_admin)`;
   return { settings: row?.settings ?? OFF };
 }
 

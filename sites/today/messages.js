@@ -11,7 +11,8 @@ import { samplePatients } from './sample-patients.mjs';
 const view = $('view'), status = $('status'), sheet = $('sheet');
 
 const settings = { on: true, quietFrom: 21 * 60, quietTo: 8 * 60, maxPerDay: 1 }; // the preview's
-const newCondition = (measure = 'hrv') => ({ measure, comparison: 'above', value: MEASURES[measure].start, nights: 1 });
+let measures = Object.keys(MEASURES); // the ones this therapist gets
+const newCondition = (measure = measures[0]) => ({ measure, comparison: 'above', value: MEASURES[measure].start, nights: 1 });
 const newRule = () => ({ trigger: 'new_night', conditions: [newCondition()], recipients: ['patient', 'therapist'], channel: 'whatsapp', message: 'new_update' });
 let rules = [{ id: null, rule: newRule() }]; // the preview's
 const patients = samplePatients(new Date().toISOString().slice(0, 10)); // the therapist's own come first when signed in
@@ -56,7 +57,7 @@ function adminView() {
   check();
   return [
     heading('Messages'),
-    element('p', { class: 'sub' }, 'For the whole clinic'),
+    element('p', { class: 'sub' }, preview ? 'For the whole clinic' : 'For everyone'),
     element('div', { class: 'box' }, element('label', { class: 'row' },
       element('span', { class: 'name' }, 'WhatsApp messages', element('small', {}, 'Off keeps the rules and stops sending.')),
       element('input', { class: 'switch', type: 'checkbox', role: 'switch', checked: settings.on, onchange: (event) => { settings.on = event.target.checked; limits.disabled = !settings.on; const text = settings.on ? 'Messages is on.' : 'Messages is off. No rule sends.'; if (preview) say(text); else saveSettings(text); } }))),
@@ -102,7 +103,7 @@ function conditionRow(condition, index, changed, redraw) {
   return element('div', { class: 'part' },
     index > 0 && element('span', { class: 'and' }, 'and'),
     element('div', { class: 'sentence' },
-      choice(`Measure${n}`, `measure${index}`, Object.entries(MEASURES).map(([id, m]) => [id, m.label]), condition.measure, (id) => { condition.measure = id; condition.value = MEASURES[id].start; redraw(`measure${index}`); }),
+      choice(`Measure${n}`, `measure${index}`, Object.entries(MEASURES).filter(([id]) => measures.includes(id) || id === condition.measure).map(([id, m]) => [id, measures.includes(id) ? m.label : `${m.label} (switched off)`]), condition.measure, (id) => { condition.measure = id; condition.value = MEASURES[id].start; redraw(`measure${index}`); }),
       choice(`Comparison${n}`, `comparison${index}`, Object.entries(COMPARISONS).map(([id, c]) => [id, c.label]), condition.comparison, (id) => { condition.comparison = id; redraw(`comparison${index}`); }),
       !COMPARISONS[condition.comparison].usual && element('input', { class: 'control', type: 'number', inputmode: 'decimal', step: 'any', min: measure.min, max: measure.max, 'aria-label': `Number${n}${measure.unit ? `, ${measure.unit}` : ''}`, value: condition.value ?? '',
         oninput: (event) => { condition.value = event.target.value === '' ? null : event.target.valueAsNumber; event.target.setAttribute('aria-invalid', String(!(condition.value !== null && condition.value >= measure.min && condition.value <= measure.max))); changed(); } }),
@@ -127,7 +128,7 @@ function editorView() {
   const redraw = (focusKey) => {
     conditionsBox.replaceChildren(...draft.conditions.map((condition, i) => conditionRow(condition, i, changed, redraw)),
       ...(draft.conditions.length < MAX_CONDITIONS ? [element('button', { class: 'textlink', type: 'button', 'data-key': 'add', onclick: () => {
-        const unused = Object.keys(MEASURES).find((id) => !draft.conditions.some((c) => c.measure === id));
+        const unused = measures.find((id) => !draft.conditions.some((c) => c.measure === id));
         draft.conditions.push(newCondition(unused)); redraw(`measure${draft.conditions.length - 1}`);
       } }, 'Add a condition')] : []));
     if (focusKey) conditionsBox.querySelector(`[data-key="${focusKey}"]`)?.focus();
@@ -218,7 +219,7 @@ try {
     if ((!me.admin && !me.therapist) || !me.features.includes('message_rules')) { location.replace('/home'); await new Promise(() => {}); } // the page is leaving
     preview = false;
     Object.assign(settings, (await get('/api/settings')).settings);
-    rules = me.therapist ? (await get('/api/rules')).rules : [];
+    ({ rules, measures } = me.therapist ? await get('/api/rules') : { rules: [], measures });
     if (me.therapist) patients.unshift(...(await get('/api/patients')).patients.filter((p) => !p.stopped).map(({ id, name }) => ({ id, name, real: true, nights: null })));
     patientId = patients[0].id;
     portal = me.admin && (!me.therapist || location.hash === '#admin') ? 'admin' : 'therapist';
